@@ -429,6 +429,8 @@ window.Screens = window.Screens || {};
   S.more = function () {
     return '<div class="screen">' + topbar("More", "") + '<div class="wrap">' +
       '<div class="menu">' +
+        (App.weddingInNav && !App.weddingInNav() ? '<a class="mrow" href="#/wedding"><span>💍 Wedding</span><span class="chev">›</span></a>' : "") +
+        '<a class="mrow" href="#/money"><span>💵 Money</span><span class="chev">›</span></a>' +
         '<a class="mrow" href="#/meals"><span>🍽️ Meals &amp; recipes</span><span class="chev">›</span></a>' +
         '<a class="mrow" href="#/weight"><span>⚖️ Weight</span><span class="chev">›</span></a>' +
         '<a class="mrow" href="#/fintech"><span>📈 Fintech study <small class="muted">(paused)</small></span><span class="chev">›</span></a>' +

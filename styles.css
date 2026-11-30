@@ -482,3 +482,83 @@ textarea{resize:vertical}
 .nav a{display:flex; flex-direction:column; align-items:center; gap:3px; color:#9a9488; font-size:10px; font-weight:600; text-decoration:none; width:20%}
 .nav a.active{color:var(--sage)}
 .nav svg{width:23px; height:23px}
+
+/* =====================================================================
+   Money — shared household budget
+   ===================================================================== */
+.m-hero{background:linear-gradient(135deg,#2E4A3F 0%,#36564A 55%,#3F5F57 100%); color:#EDEFEA; border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 6px 18px rgba(46,74,63,.22)}
+.m-hero p{margin:8px 0 0; font-size:13.5px; line-height:1.45; opacity:.9}
+.m-eyebrow{font-size:11.5px; letter-spacing:.07em; text-transform:uppercase; opacity:.8; font-weight:700}
+.m-hero-h{font-size:19px; font-weight:800; line-height:1.25; margin-top:4px; text-wrap:balance}
+.m-big{font-size:32px; font-weight:800; line-height:1.05; margin-top:8px; letter-spacing:-.02em}
+.m-big.neg{color:#F3C9C2}
+.m-accts{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.m-acct{display:block; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px; text-decoration:none; color:var(--ink); min-width:0}
+.m-acct-h{font-size:13px; font-weight:800; margin-bottom:6px; color:var(--sage)}
+.m-acct .kv{font-size:12.5px; padding:3px 0; display:flex; justify-content:space-between; gap:6px}
+.m-acct .kv span{color:var(--ink-2)}
+.m-acct .m-left{border-top:1px solid var(--border); margin-top:4px; padding-top:7px; font-size:14px}
+.m-acct .m-left span{color:var(--ink); font-weight:700}
+b.neg,.neg{color:var(--error)} b.pos{color:var(--success)}
+.m-move{display:flex; flex-direction:column; gap:3px; background:#F3EFF6; border:1px solid #E4DAEC; border-radius:14px; padding:12px 14px; margin:12px 0 0; font-size:14px}
+.m-move span{font-size:12.5px; color:var(--ink-2); line-height:1.4}
+.m-move.warn{background:#FBF5E8; border-color:#EEDFBD}
+.m-attn ul,.m-ul{margin:0; padding-left:18px; display:grid; gap:7px; font-size:13.5px; line-height:1.4}
+.m-attn{border-color:#EACFCF; background:#FDF8F7}
+.m-attn .card2-h{color:var(--error)}
+.m-tight{font-size:13px; margin:0 0 10px; line-height:1.45}
+.m-fine{font-size:12px; margin:10px 2px; line-height:1.45}
+.m-step{display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--ink); padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--border)}
+.m-stepn{width:30px; height:30px; border-radius:50%; background:var(--sage); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; flex:none; font-size:14px}
+.m-step-b{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; font-size:14px}
+.m-step-b small{color:var(--ink-2); font-size:12px}
+.pill.ok{background:#EAF0EC; color:var(--success)} .pill.od{background:#F7E7E7; color:var(--error)}
+.m-status{display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:700; margin-bottom:8px}
+.card2 .kv{display:flex; justify-content:space-between; gap:10px; font-size:13.5px; padding:4px 0}
+.card2 .kv span{color:var(--ink-2)}
+.m-cat{margin-bottom:12px}
+.m-cat-h{display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:5px}
+.m-cat-h small{font-weight:600; color:var(--ink-2); font-size:12px}
+.m-bar{height:8px; border-radius:99px; background:#EEE9E1; overflow:hidden}
+.m-bar i{display:block; height:100%; border-radius:99px; background:var(--sage)}
+.m-bar.near i{background:var(--warning)} .m-bar.over i{background:var(--error)} .m-bar.ok i{background:var(--success)}
+.m-tiles{margin-top:16px}
+.m-subnav{display:flex; justify-content:center; margin:4px 0 12px}
+.m-list{padding:6px 14px}
+.m-bill{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border)}
+.m-bill:last-child,.m-logrow:last-child,.m-brow:last-child,.m-pstep:last-child{border-bottom:none}
+.m-bill-b{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; font-size:14px}
+.m-bill-b small{color:var(--ink-2); font-size:12px}
+.m-bill-b .pill{align-self:flex-start; text-transform:none}
+.m-bill.paid .m-bill-b b,.m-bill.paid > b{color:var(--ink-2); text-decoration:line-through}
+.m-day{font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-2); padding:12px 0 4px}
+.m-logrow{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); cursor:pointer}
+.m-logrow div{display:flex; flex-direction:column; gap:2px; min-width:0; font-size:14px}
+.m-logrow small{color:var(--ink-2); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.m-debt{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin:12px 0; display:flex; flex-direction:column; gap:6px}
+.m-debt.done{opacity:.6}
+.m-debt-h{display:flex; justify-content:space-between; align-items:center; font-size:15px}
+.m-debt .pill{text-transform:none}
+.m-pstep{display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid var(--border)}
+.m-pstep .check{margin-top:1px}
+.m-pstep-b{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; font-size:14px; line-height:1.35}
+.m-pstep-b small{color:var(--ink-2); font-size:12.5px}
+.m-pstep .pill{text-transform:none; white-space:nowrap}
+.m-pstep.done .m-pstep-b b{color:var(--ink-2)}
+.m-brow{display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; background:none; border:none; border-bottom:1px solid var(--border); padding:11px 0; font-family:inherit; color:var(--ink); text-align:left; cursor:pointer}
+.m-brow span{display:flex; flex-direction:column; gap:2px; min-width:0; font-size:14px}
+.m-brow small{color:var(--ink-2); font-size:12px}
+.m-chips{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px}
+.m-chip input{position:absolute; opacity:0; pointer-events:none}
+.m-chip span{display:inline-block; padding:8px 12px; border-radius:99px; border:1px solid var(--border); background:#fff; font-size:13px; font-weight:700; color:var(--ink-2); cursor:pointer}
+.m-chip input:checked + span{background:var(--sage); border-color:var(--sage); color:#fff}
+.m-chip input:focus-visible + span{outline:2px solid var(--purple); outline-offset:2px}
+.m-2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.m-2 .rfield{margin:10px 0}
+.m-balrow{display:grid; grid-template-columns:minmax(0,1fr) 120px; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; font-weight:700}
+.m-balrow small{display:block; font-weight:500; color:var(--ink-2); font-size:12px}
+.topbar .dnav .datepill{white-space:nowrap}
+.m-acct .kv{border-bottom:none}
+.m-attn a{color:inherit}
+.m-acct .kv b{white-space:nowrap}
+.m-hero p.m-hero-k{margin-top:2px; font-size:12px; opacity:.75}

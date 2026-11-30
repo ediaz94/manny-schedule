@@ -26,6 +26,7 @@ Once it's online (see *Hosting* below), you'll have a link like `https://yournam
 - **Wedding** — countdown, all 37 tasks by month, vendors with contracts & costs, and the In Memoriam table.
 - **Meals** — today's meals, the 7-dinner rotation with **full recipes** (ingredients + steps), the Aldi/Publix grocery list, and the Saturday meal-prep checklist.
 - **Stats** — weight trend, fintech study hours, weekly review.
+- **Money** — both accounts, every bill, the debt plan and what you actually spend, shared live with your partner. Unlocks once with a private setup code.
 - **Faith** — morning/evening prayer, Bible-in-a-Year episode tracker, Sunday Mass log.
 
 Everything you log is saved **on your phone** (no account, no cloud, no fees).

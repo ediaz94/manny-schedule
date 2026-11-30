@@ -36,6 +36,7 @@ window.Sync = (function () {
 
   let app = null, db = null, fns = null; // firebase bits, loaded on demand
   let devicesRef = null;                 // ref to rooms/{room}/devices
+  let moneyRef = null;                   // ref to rooms/{room}/money (shared budget, per-record last-write-wins)
   let started = false, status = "off";   // off | connecting | live | error
   let lastSync = 0, pushTimer = null;
 
@@ -68,7 +69,7 @@ window.Sync = (function () {
     if (!app) app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(CONFIG);
     const dbMod = await import(SDK + "firebase-database.js");
     db = dbMod.getDatabase(app);
-    fns = { ref: dbMod.ref, onValue: dbMod.onValue, set: dbMod.set, off: dbMod.off };
+    fns = { ref: dbMod.ref, onValue: dbMod.onValue, set: dbMod.set, update: dbMod.update, off: dbMod.off };
   }
 
   async function start() {
@@ -79,6 +80,7 @@ window.Sync = (function () {
       const room = cfg().room;
       devicesRef = fns.ref(db, "rooms/" + room + "/devices");
       fns.onValue(devicesRef, onRemote, onErr);
+      if (window.Money) { moneyRef = fns.ref(db, "rooms/" + room + "/money"); fns.onValue(moneyRef, onMoney, onErr); }
       await pushNow();          // publish our current state immediately
       started = true; status = "live"; notify();
     } catch (e) { status = "error"; notify(); }
@@ -86,7 +88,8 @@ window.Sync = (function () {
 
   function stop() {
     if (devicesRef && fns) { try { fns.off(devicesRef); } catch (e) {} }
-    devicesRef = null; started = false; status = "off"; notify();
+    if (moneyRef && fns) { try { fns.off(moneyRef); } catch (e) {} }
+    devicesRef = null; moneyRef = null; started = false; status = "off"; notify();
   }
 
   function onErr() { status = "error"; notify(); }
@@ -120,6 +123,27 @@ window.Sync = (function () {
       await fns.set(fns.ref(db, "rooms/" + cfg().room + "/devices/" + deviceId()), node);
       lastSync = Date.now(); status = "live"; notify();
     } catch (e) { status = "error"; notify(); }
+  }
+
+  /* ---- Money: one shared node, merged record by record ------------- */
+  let moneyRemote = {};
+  function onMoney(snap) {
+    moneyRemote = (snap && snap.val()) || {};
+    const changed = Money.merge(moneyRemote);
+    const up = Money.outbound(moneyRemote);
+    if (Object.keys(up).length && fns && moneyRef) fns.update(moneyRef, up).catch(onErr);
+    lastSync = Date.now(); status = "live"; notify();
+    if (changed && window.App && App.render && (location.hash || "").indexOf("#/money") === 0) App.render();
+  }
+  function pushMoney(col, id, rec) {
+    if (!enabled()) return;
+    if (!started || !fns || !db) { start(); return; } // the first snapshot after connecting sends it
+    fns.set(fns.ref(db, "rooms/" + cfg().room + "/money/" + col + "/" + id), rec).catch(onErr);
+  }
+  function pushMoneyAll() {
+    if (!enabled() || !started || !fns || !moneyRef) return;
+    const up = Money.outbound(moneyRemote);
+    if (Object.keys(up).length) fns.update(moneyRef, up).catch(onErr);
   }
 
   // debounced push triggered by Store on every wedding-task change
@@ -165,6 +189,6 @@ window.Sync = (function () {
 
   return {
     available, enabled, getStatus, lastSyncedAt,
-    start, stop, pushSoon, turnOn, turnOff, join, room, joinLink
+    start, stop, pushSoon, turnOn, turnOff, join, room, joinLink, pushMoney, pushMoneyAll
   };
 })();

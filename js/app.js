@@ -11,6 +11,7 @@ window.App = (function () {
     "meals": S.meals, "meals/rotation": S.dinnerRotation, "meals/plan": S.mealPlan, "meals/grocery": S.grocery, "meals/prep": S.mealPrep,
     "fintech": S.fintech,
     "wedding": S.wedding, "wedding/vendors": S.vendors, "wedding/memoriam": S.memoriam, "wedding/calendar": S.weddingCal,
+    "money": S.money, "money/bills": S.moneyBills, "money/log": S.moneyLog, "money/debts": S.moneyDebts, "money/plan": S.moneyPlan, "money/budget": S.moneyBudget,
     "faith": S.faith, "review": S.review, "stats": S.stats, "more": S.more, "settings": S.settings, "settings/foods": S.foodList
   };
   const ui = {}; // transient view state (filters, selected exercise)
@@ -19,17 +20,21 @@ window.App = (function () {
   function navTab(key) {
     if (key === "" || key === "today") return "today";
     if (key.indexOf("workout") === 0) return "workout";
-    if (key.indexOf("wedding") === 0) return "wedding";
+    if (key.indexOf("money") === 0) return "money";
+    if (key.indexOf("wedding") === 0) return weddingInNav() ? "wedding" : "more";
     if (["stats", "weight", "fintech", "review"].indexOf(key) >= 0 || key.indexOf("workout/") === 0) return "stats";
     return "more";
   }
+  // after the big day the Wedding tab moves into More and Money takes its place
+  function weddingInNav() { try { return Phases.daysToWedding(DateU.today()) >= -7; } catch (e) { return true; } }
   function nav(active) {
     const tr = Store.tracks();
     const t = (key, tab, icon, label) =>
       '<a class="' + (active === tab ? "active" : "") + '" href="#/' + key + '">' + UI.icon(icon) + label + '</a>';
     let items = t("", "today", "home", "Today");
     if (tr.fitness !== false) items += t("workout", "workout", "dumbbell", "Workout");
-    if (tr.event !== false) items += t("wedding", "wedding", "heart", "Wedding");
+    if (tr.event !== false && weddingInNav()) items += t("wedding", "wedding", "heart", "Wedding");
+    items += t("money", "money", "wallet", "Money");
     items += t("stats", "stats", "chart", "Stats") + t("more", "more", "menu", "More");
     return '<nav class="nav">' + items + '</nav>';
   }
@@ -87,6 +92,7 @@ window.App = (function () {
   /* ---- Boot ---------------------------------------------------------- */
   function boot() {
     Store.load();
+    if (window.Money) Money.load();
     if (locked()) { showLock(); return; }
     if (!Store.get().onboarded) {
       document.getElementById("app").innerHTML = '<div id="view"></div>';
@@ -131,7 +137,7 @@ window.App = (function () {
   // Live-sync status changed — refresh Settings if it's the visible screen.
   function onSyncChange() { if ((location.hash || "").indexOf("#/settings") === 0) render(); }
 
-  return { boot, render, closeSheets, ui, hashPin: hash, onSyncChange };
+  return { boot, render, closeSheets, ui, hashPin: hash, onSyncChange, weddingInNav };
 })();
 
 /* =====================================================================
@@ -996,6 +1002,7 @@ document.addEventListener("input", function (e) {
   clearTimeout(stashTimer);
   stashTimer = setTimeout(function () { Act.stashRow(+m[1], +m[2]); }, 350);
 });
+if (window.MoneyActs) Object.assign(Act, window.MoneyActs);
 window.addEventListener("hashchange", function () { App.render(); });
 window.addEventListener("DOMContentLoaded", function () {
   App.boot();

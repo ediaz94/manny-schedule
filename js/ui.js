@@ -111,7 +111,8 @@ window.UI = (function () {
     dumbbell: 'M6.5 6.5 17.5 17.5M4 9l-1 1 11 11 1-1M15 4l-1 1 5 5 1-1M3 13l-2 2 1 1 2-2M21 11l2-2-1-1-2 2',
     heart: 'M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 1 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z',
     chart: 'M3 21h18M7 21V11M12 21V5M17 21v-8',
-    menu: 'M4 7h16M4 12h16M4 17h16'
+    menu: 'M4 7h16M4 12h16M4 17h16',
+    wallet: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l2.5-3h11L18 7M16.5 13.5h.01'
   };
   function icon(name) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + icons[name] + '"/></svg>';
