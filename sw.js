@@ -1,10 +1,10 @@
 ﻿/* Service worker â€” cache the app shell so it works offline.
    Bump CACHE when you change files to force an update. */
-const CACHE = "manny-plan-v28";
+const CACHE = "manny-plan-v29";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./manifest.webmanifest",
-  "./js/foods.js", "./js/data.js", "./js/store.js", "./js/money.js", "./js/sync.js", "./js/ui.js",
-  "./js/screens-core.js", "./js/screens-plan.js", "./js/screens-money.js", "./js/app.js",
+  "./js/foods.js", "./js/data.js", "./js/store.js", "./js/money.js", "./js/money-model.js", "./js/sync.js", "./js/ui.js",
+  "./js/screens-core.js", "./js/screens-plan.js", "./js/screens-money.js", "./js/screens-us.js", "./js/app.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-180.png"
 ];
 

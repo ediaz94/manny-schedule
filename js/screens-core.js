@@ -55,7 +55,10 @@ window.Screens = window.Screens || {};
       : { s: b.s, e: b.e });
 
     let phaseCard;
-    if (onboarded) {
+    const wed = window.Us ? Us.married(date) : null;
+    if (wed && wed.days >= 0 && prof.partner && (!onboarded || Store.tracks().event !== false)) {
+      phaseCard = Us.card(date, true); // married: the tracker replaces the old countdown
+    } else if (onboarded) {
       const tracks = Store.tracks();
       const greet = (function () { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; })();
       if (tracks.event && prof.eventDate) {
@@ -80,7 +83,7 @@ window.Screens = window.Screens || {};
         '</div>';
     } else {
       const pre = date < DATA.phases[0].start;
-      phaseCard = '<div class="phase"><div class="label">' + (pre ? "Get ready" : "Married! 🎉") + '</div>' +
+      phaseCard = '<div class="phase"><div class="label">' + (pre ? "Get ready" : esc(DateU.fmtLong(date))) + '</div>' +
         '<div class="count"><b class="tabnum">' + Math.abs(dtw) + '</b><span>' +
         (pre ? "days until your plan begins<br>June 8 · Phase 1" : "days since you married " + esc(prof.partner)) +
         '</span></div></div>';
@@ -279,16 +282,11 @@ window.Screens = window.Screens || {};
     const dn = dinnerIdx != null ? DATA.dinners[dinnerIdx] : null;
     if (dn && dn.defrost && nowM >= 360 && nowM < 720)
       out.push({ i: "🧊", w: 0, t: "Tonight is " + dn.name + " — take the " + dn.defrost + " out of the freezer before you head out." });
-    // Overdue wedding tasks: month ended OR past their due date, still open
-    const wo = Screens.weddingOverdue ? Screens.weddingOverdue() : { count: 0 };
-    if (wo.count)
-      out.push({ i: "💍", w: 1, act: "weddingCatchup", m: wo.oldest,
-        t: wo.count + " wedding task" + (wo.count === 1 ? "" : "s") + " from " + DATA.monthLabels[wo.oldest] + (wo.count === 1 ? " is" : " are") + " still open — tap to catch up." });
-    else {
-      // Due in the next couple of days (only when nothing's overdue)
-      const ds = Store.get().weddingTasks.filter((t) => t.status !== "done" && t.due && t.due >= date && DateU.daysBetween(date, t.due) <= 2);
-      if (ds.length) out.push({ i: "📅", w: 1, act: "weddingCatchup", m: ds[0].month,
-        t: ds.length + " wedding task" + (ds.length === 1 ? "" : "s") + " due in the next couple days — tap to see." });
+    // Our shared to-dos: anything past its date, or due in the next couple of days
+    if (window.Us) {
+      const od = Us.overdue(date), ds = Us.dueSoon(date);
+      if (od.length) out.push({ i: "✅", w: 1, href: "#/us", t: od.length === 1 ? "“" + od[0].t + "” is past its date. Tap to see our to-dos." : od.length + " of our to-dos are past their date. Tap to catch up." });
+      else if (ds.length) out.push({ i: "📅", w: 0, href: "#/us", t: ds.length === 1 ? "“" + ds[0].t + "” is due " + (ds[0].due === date ? "today" : "in the next couple of days") + "." : ds.length + " of our to-dos are due in the next couple of days." });
     }
     // Water pacing: 10 AM – 9 PM, expects steady sipping from wake to bedtime
     if (nowM >= 600 && nowM <= 1260) {
@@ -310,7 +308,7 @@ window.Screens = window.Screens || {};
     const done = !!Store.day(date).completed[b.s];
     let primary = "";
     if (b.type === "workout" && dayFor(date).workoutType) primary = '<a class="btn btn-primary" href="#/workout">🏋️ Open workout</a>';
-    else if (b.type === "wedding-checkin" || b.type === "wedding-block") primary = '<a class="btn btn-primary" href="#/wedding">💍 Wedding</a>';
+    else if (/^(wedding|us)-/.test(b.type)) primary = '<a class="btn btn-primary" href="#/us">✅ Our to-dos</a>';
     else if (b.type === "fintech") primary = '<a class="btn btn-primary" href="#/fintech">📈 Study</a>';
     else if (b.type === "meal-prep" && b.prep) primary = '<a class="btn btn-primary" href="#/meals/prep">🍱 Prep list</a>';
     else if (b.type === "meal-prep" && b.grocery) primary = '<a class="btn btn-primary" href="#/meals/grocery">🛒 Grocery</a>';
@@ -327,7 +325,7 @@ window.Screens = window.Screens || {};
     if (b.meal === "dinner") { const di = Store.get().dinnerPlan[DateU.dow(date)]; if (di != null) return '<button class="btn btn-ghost" data-act="recipe" data-i="' + di + '">Recipe</button>'; return ""; }
     if (!isToday) return "";
     if (b.type === "workout" && dayFor(date).workoutType) return '<a class="btn btn-ghost" href="#/workout">Open</a>';
-    if (b.type === "wedding-checkin" || b.type === "wedding-block") return '<a class="btn btn-ghost" href="#/wedding">Open</a>';
+    if (/^(wedding|us)-/.test(b.type)) return '<a class="btn btn-ghost" href="#/us">Open</a>';
     if (b.type === "fintech") return '<a class="btn btn-ghost" href="#/fintech">Open</a>';
     if (b.prep) return '<a class="btn btn-ghost" href="#/meals/prep">Open</a>';
     if (b.grocery) return '<a class="btn btn-ghost" href="#/meals/grocery">Open</a>';
@@ -561,7 +559,7 @@ window.Screens = window.Screens || {};
       '<div class="dinner">' +
         '<div class="dinner-h"><div><div class="t">' + esc(dn.name) + '</div>' +
           '<div class="d">' + esc(dn.blurb) + '</div></div></div>' +
-        '<div class="dinner-m"><span>⏱ ' + esc(dn.time) + '</span><span>💪 ' + esc(dn.protein) + '</span></div>' +
+        '<div class="dinner-m">' + dinnerTags(dn) + '<span>⏱ ' + esc(dn.time) + '</span><span>💪 ' + esc(dn.protein) + '</span></div>' +
         '<button class="btn btn-ghost" data-act="recipe" data-i="' + i + '">View recipe</button>' +
       '</div>').join("");
     return '<div class="screen">' + subbar("Dinners & Recipes", "#/meals") + '<div class="wrap">' +
@@ -572,6 +570,8 @@ window.Screens = window.Screens || {};
   function dinnerTags(dn) {
     const p = dinnerProteinNum(dn), nm = dn.name.toLowerCase();
     const tags = [];
+    if (dn.tag === "mex") tags.push('<span class="mtag mx">🌮 Mexican-inspired</span>');
+    if (dn.budget) tags.push('<span class="mtag bg">💲 Budget-friendly</span>');
     if (p >= 40) tags.push('<span class="mtag hp">💪 High protein</span>');
     if (/salad|veggie|quinoa|falafel|bowl/.test(nm) || p < 35) tags.push('<span class="mtag lt">🥗 Lighter</span>');
     return tags.join("");
@@ -579,8 +579,11 @@ window.Screens = window.Screens || {};
   S.mealPlan = function () {
     const sel = Store.weekMeals();
     const selSet = {}; sel.forEach((i) => { selSet[i] = (selSet[i] || 0) + 1; });
+    const pf = App.ui.planFilter || "all";
+    const pass = (dn) => pf === "all" || (pf === "mex" && dn.tag === "mex") || (pf === "budget" && dn.budget) || (pf === "hp" && dinnerProteinNum(dn) >= 40);
     const cards = DATA.dinners.map((dn, i) => {
       const on = !!selSet[i];
+      if (!pass(dn) && !on) return "";
       return '<div class="planmeal ' + (on ? "on" : "") + '">' +
         '<button class="check ' + (on ? "on" : "") + '" data-act="toggleWeekMeal" data-i="' + i + '">' + (on ? "✓" : "") + '</button>' +
         '<div class="planmeal-b" data-act="recipe" data-i="' + i + '" role="button">' +
@@ -602,7 +605,9 @@ window.Screens = window.Screens || {};
       balance = '<div class="coach">🧭 ' + tip + '</div>';
     }
     return '<div class="screen">' + subbar("Plan This Week", "#/meals") + '<div class="wrap">' +
-      '<p class="muted intro">Tap the meals you want this week. When you\'re done, build a grocery list that matches exactly what you picked — then re-share the wedding planning... er, dinner duty, with ' + esc(Store.get().profile.partner || "your partner") + '. 🙂</p>' +
+      '<p class="muted intro">Tap the meals you want this week, then build a grocery list that matches exactly what you picked. With live sync on, ' + esc(Store.get().profile.partner || "your partner") + ' sees the same plan.</p>' +
+      UI.segmented([{ v: "all", t: "All" }, { v: "mex", t: "🌮 Mexican" }, { v: "budget", t: "💲 Budget" }, { v: "hp", t: "💪 Protein" }], pf, "planFilter") +
+      (pf === "mex" ? '<button class="btn btn-ghost big" data-act="mexWeek" style="margin:8px 0 4px">🌮 Fill the week with Mexican-inspired dinners</button>' : "") +
       '<div class="planbar"><b id="planCount">' + n + '</b> meal' + (n === 1 ? "" : "s") + ' picked' +
         '<button class="btn btn-primary" data-act="buildGrocery">🛒 Build grocery list</button></div>' +
       balance +
@@ -664,14 +669,17 @@ window.Screens = window.Screens || {};
 
   S.mealPrep = function () {
     const dl = Store.day(DateU.today());
-    const rows = DATA.mealPrepTasks.map((t, i) => {
-      const done = !!dl.completed["prep" + i];
+    const style = App.ui.prepStyle || ((Store.weekMeals().filter((i) => DATA.dinners[i] && DATA.dinners[i].tag === "mex").length * 2 > Store.weekMeals().length) ? "mex" : "classic");
+    const key = style === "mex" ? "prepm" : "prep";
+    const rows = (style === "mex" ? DATA.mealPrepMex : DATA.mealPrepTasks).map((t, i) => {
+      const done = !!dl.completed[key + i];
       return '<label class="prep ' + (done ? "done" : "") + '">' +
-        '<button class="check ' + (done ? "on" : "") + '" data-act="toggleBlock" data-k="prep' + i + '">' + (done ? "✓" : "") + '</button>' +
+        '<button class="check ' + (done ? "on" : "") + '" data-act="toggleBlock" data-k="' + key + i + '">' + (done ? "✓" : "") + '</button>' +
         '<div class="prep-b"><div class="t">' + esc(t.title) + '</div><div class="d">' + esc(t.desc) + '</div></div></label>';
     }).join("");
     return '<div class="screen">' + subbar("Meal Prep", "#/meals") + '<div class="wrap">' +
-      '<p class="muted intro">Saturday 90-minute block. Knock these out and the week cooks itself.</p>' + rows + '</div></div>';
+      '<p class="muted intro">Saturday 90-minute block. Knock these out and the week cooks itself.</p>' +
+      UI.segmented([{ v: "classic", t: "Classic" }, { v: "mex", t: "🌮 Mexican-style" }], style, "prepStyle") + rows + '</div></div>';
   };
 
   /* ===================== FAITH ===================== */

@@ -1,5 +1,7 @@
 /* =====================================================================
-   Sync — live wedding-task sync over Firebase Realtime Database.
+   Sync — live sync between the two phones over Firebase Realtime Database.
+   (It began as wedding-task sync; the shared budget and the couple's to-dos
+   now ride the same room, under rooms/{room}/money.)
 
    This layer does NOT invent its own merge logic. It reuses the two
    primitives the share-link already relies on:
@@ -133,7 +135,9 @@ window.Sync = (function () {
     const up = Money.outbound(moneyRemote);
     if (Object.keys(up).length && fns && moneyRef) fns.update(moneyRef, up).catch(onErr);
     lastSync = Date.now(); status = "live"; notify();
-    if (changed && window.App && App.render && (location.hash || "").indexOf("#/money") === 0) App.render();
+    const h = location.hash || "";
+    const open = !!document.querySelector(".sheet-back"); // don't redraw under an open sheet (it would drop what's being typed)
+    if (changed && !open && window.App && App.render && (h.indexOf("#/money") === 0 || h.indexOf("#/us") === 0 || h === "" || h === "#/" || h === "#/stats")) App.render();
   }
   function pushMoney(col, id, rec) {
     if (!enabled()) return;

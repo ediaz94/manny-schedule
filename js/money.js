@@ -16,11 +16,12 @@
      logs/{id}       a purchase someone logged
      paid/{id_ym}    a bill marked paid for a month
      steps/{n}       a plan step checked off
-     meta/{key}      the plan's projection, step list, pay anchor
+     todos/{id}      a to-do on the couple's shared list (the Us tab)
+     meta/{key}      the plan's projection, step list, pay anchor, what-if model
    ===================================================================== */
 window.Money = (function () {
   const KEY = "manny.money.v1";
-  const COLS = ["income", "bills", "debts", "flex", "bal", "cash", "logs", "paid", "steps", "meta"];
+  const COLS = ["income", "bills", "debts", "flex", "bal", "cash", "logs", "paid", "steps", "todos", "meta"];
   let st = null;
 
   function blank() { const c = {}; COLS.forEach((k) => (c[k] = {})); return { col: c, prefs: {} }; }
@@ -90,20 +91,42 @@ window.Money = (function () {
     let plain;
     try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(box.iv) }, key, b64(box.data)); }
     catch (e) { throw new Error("code"); }
-    applySeed(JSON.parse(new TextDecoder().decode(plain)));
+    applySeed(JSON.parse(new TextDecoder().decode(plain)), seeded());
   }
-  // seed records carry at:1 so any edit made on either phone wins over them
-  function applySeed(seed) {
-    const c = S().col;
-    const add = (col, id, r) => { if (!c[col][id]) c[col][id] = JSON.parse(JSON.stringify(Object.assign({}, r, { at: 1 }))); };
-    seed.income.forEach((r) => add("income", r.id, r));
-    seed.bills.forEach((r) => add("bills", r.id, r));
-    seed.debts.forEach((r, i) => add("debts", r.id, Object.assign({ order: i }, r)));
-    seed.flex.forEach((r) => add("flex", r.id, r));
+  // Is there a newer plan in the setup file than the one on this phone? (the file's `rev` is not secret)
+  let fileRev = 0;
+  async function checkSeed() {
+    try { const res = await fetch("money-seed.enc.json", { cache: "no-store" }); if (res.ok) fileRev = (await res.json()).rev || 1; } catch (e) {}
+    return updateReady();
+  }
+  function updateReady() { return seeded() && fileRev > (meta("seedRev") || 1); }
+  // First unlock: seed records carry at:1 so any edit made on either phone wins over them.
+  // Plan update (`force`): the new plan replaces the budget and the projection on both phones,
+  // so its records are stamped now and travel through live sync like any other edit.
+  function applySeed(seed, force) {
+    const c = S().col, now = Date.now();
+    const add = (col, id, r) => { if (force || !c[col][id]) c[col][id] = JSON.parse(JSON.stringify(Object.assign({}, r, { at: force ? now : 1 }))); };
+    const ids = (list) => { const o = {}; list.forEach((r) => (o[r.id] = 1)); return o; };
+    if (force) { // budget lines from the old plan that the new plan no longer has
+      [["income", seed.income], ["bills", seed.bills], ["debts", seed.debts], ["flex", seed.flex]].forEach((x) => {
+        const keep = ids(x[1]);
+        Object.keys(c[x[0]]).forEach((id) => { const r = c[x[0]][id]; if (r && !r.del && r.seed && !keep[id]) c[x[0]][id] = { del: true, at: now }; });
+      });
+      Object.keys(c.steps).forEach((id) => { c.steps[id] = { done: false, at: now }; }); // the step list changed, so start its check-offs over
+    }
+    seed.income.forEach((r) => add("income", r.id, Object.assign({ seed: 1 }, r)));
+    seed.bills.forEach((r) => add("bills", r.id, Object.assign({ seed: 1 }, r)));
+    seed.debts.forEach((r, i) => add("debts", r.id, Object.assign({ order: i, seed: 1 }, r)));
+    seed.flex.forEach((r) => add("flex", r.id, Object.assign({ seed: 1 }, r)));
+    (seed.todos || []).forEach((r) => { if (!c.todos[r.id]) c.todos[r.id] = { t: r.t, who: r.who || "both", due: r.due || null, done: false, at: 1 }; });
     add("meta", "proj", { v: seed.proj });
     add("meta", "steps", { v: seed.steps });
     add("meta", "payAnchor", { v: seed.payAnchor });
     add("meta", "people", { v: seed.people });
+    if (seed.model) add("meta", "model", { v: seed.model });
+    if (seed.text) add("meta", "text", { v: seed.text });
+    if (seed.cal) add("meta", "cal", { v: seed.cal });
+    add("meta", "seedRev", { v: seed.rev || 1 });
     save();
     if (window.Sync && Sync.pushMoneyAll) Sync.pushMoneyAll();
   }
@@ -118,6 +141,7 @@ window.Money = (function () {
       : ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     return M[m - 1] + " " + y;
   }
+  function ymDiff(a, b) { const x = a.split("-").map(Number), y = b.split("-").map(Number); return (y[0] - x[0]) * 12 + (y[1] - x[1]); }
   function daysInMonth(ym) { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); }
   // biweekly paydays that land in a month, counted from the anchor payday
   function paydays(ym) {
@@ -161,7 +185,9 @@ window.Money = (function () {
     live("bills").forEach((b) => {
       if (b.ends && ym > b.ends) return;
       if (b.starts && ym < b.starts) return;
-      out.push({ kind: "bill", id: b.id, name: b.name, acct: b.acct, amt: +b.amt || 0, due: b.due, cat: b.cat, note: b.note });
+      if (b.only && ym !== b.only) return;                     // a one-time cost
+      if (b.every > 1 && b.starts && ymDiff(b.starts, ym) % b.every !== 0) return; // billed every N months
+      out.push({ kind: "bill", id: b.id, name: b.name, acct: b.acct, amt: +b.amt || 0, due: b.due, cat: b.cat, note: b.note, once: !!b.only });
     });
     debts().forEach((d) => {
       const pp = planPay(d.id, ym);
@@ -184,12 +210,13 @@ window.Money = (function () {
   }
   function account(ym, acct) {
     const ls = lines(ym).filter((l) => l.acct === acct);
-    const fixed = ls.reduce((a, l) => a + l.amt, 0);
+    const once = ls.reduce((a, l) => a + (l.once ? l.amt : 0), 0);  // one-time costs are paid from savings
+    const fixed = ls.reduce((a, l) => a + (l.once ? 0 : l.amt), 0);
     const extra = ls.reduce((a, l) => a + (l.extra || 0), 0);
     const flex = flexFor(acct);
     const inc = incomeFor(ym, acct);
     // free = after regular bills and everyday budgets; left = after the plan's extra debt payments too
-    return { acct: acct, inc: inc, fixed: fixed, extra: extra, flex: flex, free: inc - fixed - flex, left: inc - fixed - extra - flex, lines: ls };
+    return { acct: acct, inc: inc, fixed: fixed, once: once, extra: extra, flex: flex, free: inc - fixed - flex, left: inc - fixed - extra - flex, lines: ls };
   }
   function month(ym) {
     const m = account(ym, "manny"), n = account(ym, "nicole");
@@ -202,7 +229,8 @@ window.Money = (function () {
     else if (m.left < 0 && n.left > 0) transfer = { from: "nicole", to: "manny", amt: Math.min(-m.left, n.left) };
     const p = projFor(ym), prev = projFor(addYM(ym, -1));
     const planSave = p && prev ? p.cash - prev.cash : null;
-    return { ym: ym, manny: m, nicole: n, total: total, free: free, extra: extra, extraOn: extraOn, transfer: transfer, paychecks: paydays(ym).n, planSave: planSave, proj: p };
+    const onceList = m.lines.concat(n.lines).filter((l) => l.once);
+    return { ym: ym, manny: m, nicole: n, total: total, free: free, extra: extra, extraOn: extraOn, transfer: transfer, paychecks: paydays(ym).n, planSave: planSave, proj: p, once: m.once + n.once, onceList: onceList };
   }
 
   /* ---- spending logs vs everyday budgets ----------------------------- */
@@ -250,10 +278,43 @@ window.Money = (function () {
     return { rows: rows, entered: known.length, behind: behind, ahead: ahead, cash: c, cashPlan: cashPlan };
   }
 
+  /* ---- the couple's shared to-do list (shown on the Us tab) ----------- */
+  function todos() { return live("todos").sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || ((a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : 0) || (b.at || 0) - (a.at || 0)); }
+  function addTodo(t) { const id = uid(); put("todos", id, Object.assign({ done: false, by: me() }, t)); return id; }
+  function setTodo(id, fields) { const cur = rec("todos", id); if (cur) put("todos", id, Object.assign({}, cur, fields)); }
+  function toggleTodo(id) { const cur = rec("todos", id); if (cur) put("todos", id, Object.assign({}, cur, { done: !cur.done, doneOn: !cur.done ? DateU.today() : null })); }
+
+  /* ---- a month, day by day ------------------------------------------- */
+  // everything that moves on each day of a month: paychecks, bills, debt payments, everyday budgets
+  function calendar(ym) {
+    const dim = daysInMonth(ym), days = [];
+    for (let d = 1; d <= dim; d++) days.push({ d: d, iso: ym + "-" + String(d).padStart(2, "0"), items: [] });
+    const at = (d) => days[Math.max(1, Math.min(dim, d || 1)) - 1];
+    const pd = paydays(ym).dates.map((x) => x.getDate());
+    live("income").forEach((i) => {
+      if (i.freq === "biweekly") pd.forEach((d) => at(d).items.push({ kind: "in", name: i.name, acct: i.acct, amt: +i.amt }));
+      else at(i.day || 15).items.push({ kind: "in", name: i.name, acct: i.acct, amt: +i.amt });
+    });
+    lines(ym).forEach((l) => {
+      at(l.due).items.push({ kind: l.once ? "once" : l.kind, id: l.id, name: l.name, acct: l.acct, amt: -l.amt, noDue: !l.due });
+      if (l.extra > 0.5) at(pd[pd.length - 1] || dim).items.push({ kind: "plan", name: "Extra on " + l.name + " (plan)", acct: l.acct, amt: -l.extra });
+    });
+    const sd = (meta("cal") || {}).spendDays || {};
+    ["manny", "nicole"].forEach((a) => {
+      const tot = flexFor(a); if (tot <= 0) return;
+      const ds = sd[a] && sd[a].length ? sd[a] : [1, 8, 15, 22];
+      ds.forEach((d) => at(d).items.push({ kind: "flex", name: "Everyday spending", acct: a, amt: -tot / ds.length }));
+    });
+    days.forEach((x) => x.items.sort((p, q) => (q.amt > 0) - (p.amt > 0)));
+    return { ym: ym, days: days, paydays: pd };
+  }
+
   function saveItem(col, id, fields) { const cur = rec(col, id) || {}; put(col, id || uid(), Object.assign({}, cur, fields)); }
 
   return {
-    load, seeded, unlock, merge, outbound, raw: () => S().col,
+    load, seeded, unlock, checkSeed, updateReady, merge, outbound, raw: () => S().col, meta,
+    model: () => meta("model"), text: () => meta("text") || {}, ymDiff, calendar,
+    todos, addTodo, setTodo, toggleTodo, delTodo: (id) => del("todos", id),
     thisYM, addYM, ymLabel, ymOf, daysInMonth, paydays,
     people, name, me, setMe,
     debts, actualBal, projFor, projBal, planPay, rec, live,

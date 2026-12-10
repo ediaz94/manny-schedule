@@ -1,8 +1,8 @@
-# Manny's Plan 💍
+# Manny's Plan
 
-Your 6-month wedding-prep companion — fitness, faith, meals, fintech study, and the wedding countdown — all in one phone-friendly web app. Built to run for free with nothing to maintain.
+Manny and Nicole's plan for married life: the day's schedule, our shared to-dos, meals and meal prep, fitness, faith, and the household money plan, all in one phone-friendly web app. Built to run for free with nothing to maintain.
 
-**Wedding:** November 6, 2026 · Sacred Heart, Savannah.
+**Married:** November 6, 2026 · Sacred Heart, Savannah. The app began as a six-month wedding-prep plan; the Us tab now counts the days since.
 
 ---
 

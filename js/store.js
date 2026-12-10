@@ -106,10 +106,12 @@ window.Store = (function () {
   /* ---- Personalized schedule generator (from onboarding answers) ------- */
   const DAYN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const GYM_ROTATION = ["lower-strength", "upper-push", "lower-volume", "upper-pull", "long-run", "active-recovery"];
-  const SCHEDULE_VERSION = 2; // bump to rebuild personalized schedules on next load (2 = evening dinner + gap-free days)
+  const SCHEDULE_VERSION = 3; // bump to rebuild personalized schedules on next load (2 = evening dinner + gap-free days, 3 = no wedding-planning blocks once the big day has passed)
   function buildSchedule(a) {
     const tr = a.tracks || {};
-    const fit = !!tr.fitness, faith = !!tr.faith, meals = tr.meals !== false, study = !!tr.study, event = !!tr.event;
+    const fit = !!tr.fitness, faith = !!tr.faith, meals = tr.meals !== false, study = !!tr.study;
+    const event = !!tr.event && !!a.eventDate && a.eventDate >= DateU.today(); // planning blocks only while the big day is still ahead
+    const together = !!tr.event && !event && !!a.partner;                      // afterwards: a short check-in with your partner
     const pw = a.partner ? " with " + a.partner : "";
     const am = (t, n) => DateU.fromMin(Math.max(0, Math.min(1439, DateU.toMin(t) + n)));
     const mins = (s, e) => DateU.toMin(e) - DateU.toMin(s);
@@ -142,6 +144,7 @@ window.Store = (function () {
         add(ev, am(ev, 50), "meal", "Dinner" + pw, "Phones away.", meals ? { meal: "dinner" } : null); ev = am(ev, 50);
         if (study && !morningStudy) { add(ev, am(ev, 40), "fintech", a.studyLabel || "Study", "Evening study block."); ev = am(ev, 40); }
         if (event) { add(ev, am(ev, 30), "wedding-checkin", (a.eventName || "Big day") + " check-in", "Knock out the top items.", {}); ev = am(ev, 30); }
+        else if (together && (dow === 2 || dow === 4)) { add(ev, am(ev, 20), "us-checkin", "Check-in with " + a.partner, "Our to-dos and the week ahead.", {}); ev = am(ev, 20); }
         const windDown = am(sleep, -5), eveEnd = faith ? am(sleep, -15) : windDown;
         fill(ev, eveEnd, "Flex / Personal", "Errands, laundry, a hobby, or rest."); // fill the evening up to wind-down (no dead gap)
         if (faith) add(am(sleep, -15), windDown, "prayer", "Evening Prayer", "Reflect and give thanks.", { prayer: "evening" });

@@ -1,6 +1,8 @@
 /* =====================================================================
    SCREENS (money) — the shared household budget.
-   Overview · Bills · Spending log · Debts · Plan · Budget
+   Overview · Bills · Spending log · Debts · Plan · By day · What if · Budget
+   No household numbers live in this file: every amount and plan sentence
+   comes from the encrypted setup file or live sync.
    ===================================================================== */
 window.Screens = window.Screens || {};
 (function (S) {
@@ -46,6 +48,16 @@ window.Screens = window.Screens || {};
       '</div></div>';
   }
 
+  // A newer plan is waiting in the setup file: one phone types the code, the other gets it by sync.
+  function updateCard() {
+    if (!M.updateReady()) return "";
+    return '<div class="card2 m-up"><div class="card2-h">The plan was updated</div>' +
+      '<p class="muted m-tight">Type your setup code once to load the new plan. It replaces the budget and the plan dates on this phone, and your partner\'s phone gets it through live sync. Your spending log and paid check-offs stay.</p>' +
+      '<input id="m_code" class="sel big-in tabnum" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">' +
+      '<button class="btn btn-primary big" data-act="mUnlock">Load the new plan</button>' +
+      '<div id="m_err" class="pinerr"></div></div>';
+  }
+
   /* ===================== OVERVIEW ===================== */
   S.money = function () {
     if (!M.seeded()) return setup();
@@ -82,9 +94,11 @@ window.Screens = window.Screens || {};
       const per = Math.ceil(m.transfer.amt / Math.max(1, m.paychecks));
       move = '<div class="m-move"><b>Move ' + $$(m.transfer.amt) + ' from ' + esc(nm(m.transfer.from)) + '’s account to ' + esc(nm(m.transfer.to)) + '’s</b>' +
         '<span>About ' + $$(per) + ' each payday, so every bill in ' + esc(nm(m.transfer.to)) + '’s account clears.</span></div>';
-    } else if (m.manny.left < 0 && m.nicole.left < 0) {
+    } else if (m.manny.left < 0 && m.nicole.left < 0 && m.total < -0.5) {
       move = '<div class="m-move warn"><b>Both accounts need ' + $$(-m.total) + ' from savings this month</b><span>That covers every bill' + (m.extra > 0.5 ? " and the plan’s extra payments" : "") + '. Never put the gap on a card.</span></div>';
     }
+
+    if (m.once > 0.5) move += '<div class="m-move"><b>One-time this month: ' + $$(m.once) + '</b><span>' + esc(m.onceList.map((l) => l.name).join(", ")) + '. Paid from savings, not from this month\'s paychecks.</span></div>';
 
     // where you should be
     const ns = M.nextStep();
@@ -136,7 +150,7 @@ window.Screens = window.Screens || {};
       : "";
 
     return '<div class="screen">' + '<div class="topbar"><h1>Money</h1>' + monthNav(ym) + '</div>' + '<div class="wrap">' +
-      hero +
+      updateCard() + hero +
       '<div class="m-accts">' + acct("manny") + acct("nicole") + '</div>' +
       move +
       attention +
@@ -148,8 +162,10 @@ window.Screens = window.Screens || {};
       '<div class="tiles t4 m-tiles">' +
         '<a class="tile" href="#/money/bills">🧾<span>Bills</span></a>' +
         '<a class="tile" href="#/money/log">🛒<span>Spending</span></a>' +
+        '<a class="tile" href="#/money/calendar">📅<span>By day</span></a>' +
         '<a class="tile" href="#/money/debts">📉<span>Debts</span></a>' +
         '<a class="tile" href="#/money/plan">🗺️<span>The plan</span></a>' +
+        (M.model() ? '<a class="tile" href="#/money/whatif">🎚️<span>What if</span></a>' : "") +
       '</div>' +
       '<a class="btn btn-ghost big" href="#/money/budget">Edit the budget</a>' +
       '</div></div>';
@@ -234,7 +250,7 @@ window.Screens = window.Screens || {};
     }).join("");
     return '<div class="screen">' + subbar("Debts", "#/money") + '<div class="wrap">' +
       '<div class="m-subnav">' + monthNav(ym) + '</div>' +
-      '<p class="intro">Highest rate first. Every extra dollar goes to the top debt that isn\'t paid off yet. Nicole\'s student loans stay on their minimum payments.</p>' +
+      '<p class="intro">' + esc(M.text().debtsIntro || "Highest rate first. Every extra dollar goes to the top debt that isn't paid off yet.") + '</p>' +
       '<button class="btn btn-ghost big" data-act="mBalances">Update balances from statements</button>' +
       rows + '</div></div>';
   };
@@ -251,16 +267,18 @@ window.Screens = window.Screens || {};
         '<span class="pill ' + (s.done ? "ok" : late ? "od" : "") + '">' + (s.done ? "Done" : esc(M.ymLabel(s.ym, true))) + '</span></div>';
     }).join("");
     return '<div class="screen">' + subbar("The plan", "#/money") + '<div class="wrap">' +
-      '<div class="m-hero"><div class="m-eyebrow">High rates first, then save</div>' +
-        '<div class="m-hero-h">High-rate debt gone by November 2029</div>' +
-        '<p>Then a 3-month emergency fund, $25,000 for a house in fall 2030, and a 6-month fund. The Honda and student loans keep their regular payments.</p></div>' +
+      (function () {
+        const tx = M.text();
+        return '<div class="m-hero"><div class="m-eyebrow">' + esc(tx.planEyebrow || "Our plan") + '</div>' +
+          '<div class="m-hero-h">' + esc(tx.planHead || "One step at a time") + '</div>' +
+          (tx.planBody ? '<p>' + esc(tx.planBody) + '</p>' : "") + '</div>';
+      })() +
+      updateCard() +
       '<p class="muted m-tight">Check off each step when it\'s done. Your partner sees it right away.</p>' +
       '<div class="card2 m-list">' + rows + '</div>' +
-      '<div class="card2"><div class="card2-h">Habits that keep it on track</div><ul class="m-ul">' +
-        '<li>A 15-minute money check-in together every payday: check off bills, log anything you missed, move the leftover to the current step.</li>' +
-        '<li>Eating out stays under $250 a month. Pay with debit, not credit.</li>' +
-        '<li>No new debt until Nicole\'s card is paid off. Keep paid-off cards open at $0.</li>' +
-        '<li>On payday, move savings first, then spend what\'s left.</li></ul></div>' +
+      ((M.text().habits || []).length ? '<div class="card2"><div class="card2-h">Habits that keep it on track</div><ul class="m-ul">' +
+        M.text().habits.map((h) => '<li>' + esc(h) + '</li>').join("") + '</ul></div>' : "") +
+      (M.model() ? '<a class="btn btn-ghost big" href="#/money/whatif">🎚️ What if something changes?</a>' : "") +
       '</div></div>';
   };
 
@@ -287,6 +305,132 @@ window.Screens = window.Screens || {};
       '</div></div>';
   };
 
+  /* ===================== BY DAY ===================== */
+  // Every paycheck, bill and payment on its day. "Both" also shows what's left in the two
+  // checking accounts together, with savings topping up a short month the way the plan does.
+  S.moneyCal = function () {
+    if (!M.seeded()) return setup();
+    const ym = curYM(), who = App.ui.mWho || "all", cal = M.calendar(ym);
+    const start = (M.meta("cal") || {}).start || null;
+    const isNow = ym === M.thisYM(), today = +DateU.today().slice(8, 10);
+    const all = []; cal.days.forEach((d) => d.items.forEach((it) => all.push(it)));
+    const sum = (f) => all.filter(f).reduce((a, it) => a + it.amt, 0);
+    const mine = (it) => who === "all" || it.acct === who;
+    const inTot = sum((it) => mine(it) && it.amt > 0), outTot = -sum((it) => mine(it) && it.amt < 0);
+    // savings in and out, as the plan does it: cover a short month on the 1st, pay one-time costs, bank a surplus on the last payday
+    const net = sum((it) => it.kind !== "once"), lastPay = cal.paydays[cal.paydays.length - 1] || cal.days.length;
+    const moves = {};
+    if (net < -0.5) moves[1] = [{ kind: "save", name: "From savings to cover this month", amt: -net }];
+    if (net > 0.5) moves[lastPay] = [{ kind: "save", name: "To savings", amt: -net }];
+    cal.days.forEach((d) => d.items.forEach((it) => { if (it.kind === "once") (moves[d.d] = moves[d.d] || []).unshift({ kind: "save", name: "From savings for: " + it.name, amt: -it.amt }); }));
+    let run = start ? (start.manny || 0) + (start.nicole || 0) : null, low = null;
+    const ico = { in: "💵", bill: "🧾", debt: "💳", flex: "🛒", once: "📌", plan: "⚡", save: "🏦" };
+    const rows = cal.days.map((d) => {
+      const its = (who === "all" ? (moves[d.d] || []).filter((x) => x.amt > 0) : []).concat(d.items.filter(mine)).concat(who === "all" ? (moves[d.d] || []).filter((x) => x.amt < 0) : []);
+      if (run != null) { (moves[d.d] || []).forEach((x) => (run += x.amt)); d.items.forEach((x) => (run += x.amt)); if (low == null || run < low.v) low = { v: run, d: d.d }; }
+      if (!its.length) return "";
+      const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][DateU.dow(d.iso)];
+      const pay = cal.paydays.indexOf(d.d) >= 0;
+      return '<div class="mc-day' + (isNow && d.d === today ? " today" : "") + (isNow && d.d < today ? " past" : "") + '">' +
+        '<div class="mc-h"><b>' + wd + ' ' + d.d + '</b>' + (pay ? '<span class="pill ok">Payday</span>' : "") +
+          (who === "all" && run != null ? '<span class="mc-run tabnum' + (run < 0 ? " neg" : "") + '">' + $$(run) + ' in checking</span>' : "") + '</div>' +
+        its.map((it) => '<div class="mc-it"><span>' + (ico[it.kind] || "•") + '</span><div><b>' + esc(it.name) + '</b>' +
+          (it.acct ? '<small>' + esc(M.name(it.acct)) + (it.noDue ? " · date not set" : "") + '</small>' : "") + '</div>' +
+          '<b class="tabnum ' + (it.amt > 0 ? "pos" : "") + '">' + (it.amt > 0 ? "+" : "−") + $$(Math.abs(it.amt), Math.abs(it.amt) % 1 > 0.004) + '</b></div>').join("") +
+        '</div>';
+    }).join("");
+    return '<div class="screen">' + subbar("By day", "#/money") + '<div class="wrap">' +
+      '<div class="m-subnav">' + monthNav(ym) + '</div>' +
+      UI.segmented([{ v: "all", t: "Both" }, { v: "manny", t: M.name("manny") }, { v: "nicole", t: M.name("nicole") }], who, "mWho") +
+      '<div class="stats"><div class="stat"><b class="tabnum">' + $$(inTot) + '</b><span>comes in</span></div>' +
+        '<div class="stat"><b class="tabnum">' + $$(outTot) + '</b><span>goes out</span></div>' +
+        (who === "all" && low ? '<div class="stat"><b class="tabnum' + (low.v < 0 ? " neg" : "") + '">' + $$(low.v) + '</b><span>lowest, on the ' + ord(low.d) + '</span></div>'
+          : '<div class="stat"><b class="tabnum">' + cal.paydays.length + '</b><span>paydays</span></div>') + '</div>' +
+      (who === "all" && start ? '<p class="muted m-tight">“In checking” is both checking accounts together. It starts each month at ' + $$((start.manny || 0) + (start.nicole || 0)) + ', the cushion for bills due before payday.</p>' : "") +
+      '<div class="card2 m-list mc">' + (rows || '<p class="muted">Nothing this month.</p>') + '</div>' +
+      '<p class="muted m-fine">Everyday spending is shown on the days the plan spreads it over. Change a due date or an amount under Edit the budget.</p>' +
+      '</div></div>';
+  };
+
+  /* ===================== WHAT IF ===================== */
+  // The plan's own model, run on the phone. Move a slider and see whether every month still gets paid.
+  function wiState() {
+    if (!App.ui.wi) App.ui.wi = { extra: 0, lines: {}, off: {}, yearly: {} };
+    return App.ui.wi;
+  }
+  function wiOverrides(cfg) {
+    const w = wiState(), ov = { lines: Object.assign({}, w.lines), groupsOff: Object.assign({}, w.off), yearly: Object.assign({}, w.yearly) };
+    if (w.extra > 0 && cfg.extra) ov.extra = { from: cfg.extra.from, amt: w.extra };
+    return ov;
+  }
+  function lab(ym) { return ym ? MoneyModel.label(ym) : "After " + "the plan’s last year"; }
+  function wiChart(a, b) {
+    const W = 340, H = 150, Lp = 40, Rp = 8, T = 8, B = 20, N = Math.min(72, a.rows.length - 1), CAP = 30000;
+    const v = (r) => Math.min(CAP, r.cash);
+    const vals = a.rows.slice(0, N + 1).map(v).concat(b.rows.slice(0, N + 1).map(v));
+    const max = Math.max(1000, Math.max.apply(null, vals)), min = Math.min(0, Math.min.apply(null, vals));
+    const X = (i) => Lp + i / N * (W - Lp - Rp), Y = (x) => T + (1 - (x - min) / (max - min)) * (H - T - B);
+    const line = (r, col, wd, dash) => '<polyline fill="none" stroke="' + col + '" stroke-width="' + wd + '" stroke-linejoin="round"' + (dash ? ' stroke-dasharray="4 3"' : "") + ' points="' +
+      r.rows.slice(0, N + 1).map((x) => X(x.i).toFixed(1) + "," + Y(v(x)).toFixed(1)).join(" ") + '"/>';
+    const k = (x) => (x < 0 ? "−" : "") + "$" + (Math.abs(x) >= 1000 ? Math.round(Math.abs(x) / 1000) + "k" : Math.round(Math.abs(x)));
+    let g = "";
+    [min, 0, max].filter((x, i, arr) => arr.indexOf(x) === i && !(x === 0 && min < 0 && -min / (max - min) < 0.1)).forEach((x) => { g += '<line x1="' + Lp + '" x2="' + (W - Rp) + '" y1="' + Y(x) + '" y2="' + Y(x) + '" stroke="' + (x < 0 || (x === 0 && min < 0) ? "#A14545" : "#E0DBD2") + '"/><text x="' + (Lp - 5) + '" y="' + (Y(x) + 4) + '" text-anchor="end">' + k(x) + '</text>'; });
+    for (let i = 1; i <= N; i += 12) g += '<text x="' + X(i) + '" y="' + (H - 5) + '" text-anchor="middle">' + a.rows[i].ym.slice(0, 4) + '</text>';
+    return '<svg class="wi-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Savings over time: your sliders against the plan">' + g + line(b, "#8B7298", 1.6, true) + line(a, "#2E4A3F", 2.4) + '</svg>' +
+      '<div class="wi-leg"><span><i style="background:#2E4A3F"></i>Your sliders</span><span><i style="background:#8B7298"></i>The plan</span><span class="muted">Savings, capped at $30k</span></div>';
+  }
+  function wiResults() {
+    const cfg = M.model(); if (!cfg || !window.MoneyModel) return "";
+    const you = MoneyModel.run(cfg, wiOverrides(cfg)), plan = MoneyModel.run(cfg, {});
+    const e = you.ev;
+    let cls, txt;
+    if (you.minCash < -0.5) { cls = "bad"; txt = '<b>With these sliders, savings runs out in ' + lab(e.broke) + '.</b> At worst you are ' + $$(-you.minCash) + ' short (' + lab(you.minAt) + '). Find extra money or lower a cost until this turns green.'; }
+    else if (you.minCash < cfg.floor1) { cls = "thin"; txt = '<b>Every month gets paid, but the cushion is thin.</b> Savings gets as low as ' + $$(you.minCash) + ' (' + lab(you.minAt) + '). All the high-rate debt is gone in ' + lab(e.hiDone) + '.'; }
+    else { cls = "ok"; txt = '<b>The plan works.</b> Savings never drops below ' + $$(you.minCash) + ', and all the high-rate debt is gone in ' + lab(e.hiDone) + '.'; }
+    const low = (r) => r.minCash < -0.5 ? '<span class="neg">Short ' + $$(-r.minCash) + '</span>' : $$(r.minCash);
+    const row = (name, f) => '<tr><td>' + name + '</td><td class="tabnum">' + f(you) + '</td><td class="tabnum muted">' + f(plan) + '</td></tr>';
+    const months = you.rows.slice(0, 37).map((x) => '<tr' + (x.notes.length ? ' class="ev"' : "") + '><td>' + esc(x.lab) + '</td><td class="tabnum' + (x.net < 0 ? " neg" : "") + '">' + $$(x.net) + '</td><td class="tabnum">' + (x.extra > 0.5 ? $$(x.extra) : "—") + '</td><td class="tabnum' + (x.cash < -0.5 ? " neg" : "") + '">' + $$(x.cash) + '</td></tr>' +
+      (x.notes.length ? '<tr class="ev note"><td colspan="4">' + esc(x.notes.join("; ")) + '</td></tr>' : "")).join("");
+    return '<div class="wi-verdict ' + cls + '">' + txt + '</div>' +
+      '<div class="card2"><table class="wi-t"><thead><tr><th></th><th>Your sliders</th><th>The plan</th></tr></thead><tbody>' +
+        row("High-rate debt gone", (r) => lab(r.ev.hiDone)) + row("Lowest savings", low) + row("Cards paid off", (r) => lab(r.ev.cards)) +
+        row("House fund", (r) => lab(r.ev.house)) + row("Total interest", (r) => $$(r.interest)) + '</tbody></table></div>' +
+      '<div class="card2">' + wiChart(you, plan) + '</div>' +
+      '<details class="card2 wi-months"><summary>Month by month, first three years</summary><table class="wi-t"><thead><tr><th>Month</th><th>Left over</th><th>Extra to debt</th><th>Savings</th></tr></thead><tbody>' + months + '</tbody></table></details>';
+  }
+  S.moneyWhatIf = function () {
+    if (!M.seeded()) return setup();
+    const cfg = M.model();
+    if (!cfg || !window.MoneyModel) return '<div class="screen">' + subbar("What if", "#/money") + '<div class="wrap">' + updateCard() + '<div class="empty">The what-if model arrives with the updated plan.</div></div></div>';
+    const w = wiState();
+    const cur = (sl) => w.lines[sl.k] != null ? w.lines[sl.k] : (cfg.lines.find((l) => l.k === sl.k) || {}).amt || 0;
+    const slider = (id, label, min, max, step, val, note, dis) => '<label class="wi-f"><span>' + esc(label) + '<output id="' + id + '_o" class="tabnum">' + $$(val) + '</output></span>' +
+      '<input type="range" class="wi-in" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"' + (dis ? " disabled" : "") + '>' + (note ? '<small>' + esc(note) + '</small>' : "") + '</label>';
+    const ex = cfg.extra || {};
+    let f = '<div class="card2"><div class="card2-h">Find the money</div>' + slider("wi_extra", ex.label || "Extra money a month", 0, ex.max || 2500, ex.step || 50, w.extra, ex.note) + '</div>';
+    f += '<div class="card2"><div class="card2-h">Our choices and our budget</div>' +
+      (cfg.toggles || []).map((t) => '<label class="chkrow"><input type="checkbox" class="wi-in" id="wi_g_' + esc(t.g) + '"' + (w.off[t.g] ? "" : " checked") + '> ' + esc(t.label) + '</label>').join("") +
+      (cfg.sliders || []).map((sl) => slider("wi_l_" + sl.k, sl.label, sl.min, sl.max, sl.step, cur(sl), sl.note, sl.g && w.off[sl.g]) +
+        (sl.yearly ? '<label class="chkrow"><input type="checkbox" class="wi-in" id="wi_y_' + esc(sl.k) + '"' + (w.yearly[sl.k] ? " checked" : "") + '> ' + esc(sl.yearly) + '</label>' : "")).join("") +
+      '<button class="btn btn-ghost" data-act="mWiReset">Reset to the plan</button></div>';
+    return '<div class="screen">' + subbar("What if", "#/money") + '<div class="wrap">' +
+      '<p class="muted m-tight">Move a slider to see what it does to the plan. Nothing here changes your budget.</p>' +
+      '<div id="wi_out">' + wiResults() + '</div>' + f +
+      (cfg.foot ? '<p class="muted m-fine">' + esc(cfg.foot) + '</p>' : "") +
+      '</div></div>';
+  };
+  // sliders update the results in place (a full re-render would drop the finger off the slider)
+  document.addEventListener("input", function (e) {
+    const el = e.target; if (!el.classList || !el.classList.contains("wi-in")) return;
+    const w = wiState(), cfg = M.model(); if (!cfg) return;
+    if (el.id === "wi_extra") w.extra = +el.value;
+    else if (el.id.indexOf("wi_l_") === 0) w.lines[el.id.slice(5)] = +el.value;
+    else if (el.id.indexOf("wi_g_") === 0) { w.off[el.id.slice(5)] = !el.checked; App.render(); return; }
+    else if (el.id.indexOf("wi_y_") === 0) w.yearly[el.id.slice(5)] = el.checked;
+    const o = document.getElementById(el.id + "_o"); if (o) o.textContent = $$(+el.value);
+    const out = document.getElementById("wi_out"); if (out) out.innerHTML = wiResults();
+  });
+
   /* ===================== ACTIONS ===================== */
   function val(id) { return ((document.getElementById(id) || {}).value || "").trim(); }
   function num(id) { const v = parseFloat(val(id).replace(/[$,]/g, "")); return isNaN(v) ? null : v; }
@@ -299,9 +443,11 @@ window.Screens = window.Screens || {};
       const code = val("m_code"), err = document.getElementById("m_err");
       if (!code) { err.textContent = "Type the setup code first."; return; }
       err.textContent = "Unlocking…";
-      try { await M.unlock(code); App.render(); UI.toast("Money plan unlocked"); }
+      const upd = M.seeded();
+      try { await M.unlock(code); App.ui.wi = null; App.render(); UI.toast(upd ? "New plan loaded" : "Money plan unlocked"); }
       catch (e) { err.textContent = e.message === "code" ? "That code didn't work. Check it and try again." : "Couldn't load the plan. Check your connection and try again."; }
     },
+    mWiReset() { App.ui.wi = null; App.render(); },
     mMonth(el) { App.ui.mYM = M.addYM(curYM(), +el.dataset.d); App.render(); },
     mWho(el) { App.ui.mWho = el.dataset.v; App.render(); },
     mBillsFor(el) { App.ui.mWho = el.dataset.who; location.hash = "#/money/bills"; },
@@ -345,7 +491,7 @@ window.Screens = window.Screens || {};
       UI.sheet("Balances for " + M.ymLabel(ym),
         '<p class="muted m-tight">Type each balance from your latest statement. Leave a number alone if it hasn\'t changed. Put 0 for anything paid off.</p>' +
         rows +
-        '<label class="m-balrow"><span>Savings total<small>Emergency fund plus savings, not the Scotland fund' + ((M.projFor(ym) || {}).cash != null ? " · Plan: " + $$((M.projFor(ym) || {}).cash) : "") + '</small></span>' +
+        '<label class="m-balrow"><span>Savings total<small>' + esc(M.text().cashNote || "All savings together") + ((M.projFor(ym) || {}).cash != null ? " · Plan: " + $$((M.projFor(ym) || {}).cash) : "") + '</small></span>' +
         '<input id="mb_cash" class="sel tabnum" inputmode="decimal" value="' + (c ? Math.round(c.amt) : "") + '" placeholder="$0"></label>' +
         '<button class="btn btn-primary big" id="mb_save">Save balances</button>',
         (body, close) => {

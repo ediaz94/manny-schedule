@@ -10,8 +10,9 @@ window.App = (function () {
     "weight": S.weight,
     "meals": S.meals, "meals/rotation": S.dinnerRotation, "meals/plan": S.mealPlan, "meals/grocery": S.grocery, "meals/prep": S.mealPrep,
     "fintech": S.fintech,
-    "wedding": S.wedding, "wedding/vendors": S.vendors, "wedding/memoriam": S.memoriam, "wedding/calendar": S.weddingCal,
+    "us": S.us, "wedding": S.us, // old wedding links land on Us
     "money": S.money, "money/bills": S.moneyBills, "money/log": S.moneyLog, "money/debts": S.moneyDebts, "money/plan": S.moneyPlan, "money/budget": S.moneyBudget,
+    "money/calendar": S.moneyCal, "money/whatif": S.moneyWhatIf,
     "faith": S.faith, "review": S.review, "stats": S.stats, "more": S.more, "settings": S.settings, "settings/foods": S.foodList
   };
   const ui = {}; // transient view state (filters, selected exercise)
@@ -21,19 +22,17 @@ window.App = (function () {
     if (key === "" || key === "today") return "today";
     if (key.indexOf("workout") === 0) return "workout";
     if (key.indexOf("money") === 0) return "money";
-    if (key.indexOf("wedding") === 0) return weddingInNav() ? "wedding" : "more";
+    if (key === "us" || key.indexOf("wedding") === 0) return "us";
     if (["stats", "weight", "fintech", "review"].indexOf(key) >= 0 || key.indexOf("workout/") === 0) return "stats";
     return "more";
   }
-  // after the big day the Wedding tab moves into More and Money takes its place
-  function weddingInNav() { try { return Phases.daysToWedding(DateU.today()) >= -7; } catch (e) { return true; } }
   function nav(active) {
     const tr = Store.tracks();
     const t = (key, tab, icon, label) =>
       '<a class="' + (active === tab ? "active" : "") + '" href="#/' + key + '">' + UI.icon(icon) + label + '</a>';
     let items = t("", "today", "home", "Today");
     if (tr.fitness !== false) items += t("workout", "workout", "dumbbell", "Workout");
-    if (tr.event !== false && weddingInNav()) items += t("wedding", "wedding", "heart", "Wedding");
+    items += t("us", "us", "heart", "Us");
     items += t("money", "money", "wallet", "Money");
     items += t("stats", "stats", "chart", "Stats") + t("more", "more", "menu", "More");
     return '<nav class="nav">' + items + '</nav>';
@@ -57,7 +56,7 @@ window.App = (function () {
   function showLock() {
     document.getElementById("app").innerHTML =
       '<div class="lock"><div class="lock-card">' +
-        '<div class="lock-emoji">💍</div><h2>Manny\'s Plan</h2>' +
+        '<div class="lock-emoji">🏡</div><h2>Manny\'s Plan</h2>' +
         '<p class="muted">Enter your PIN</p>' +
         '<input id="pin" class="pin-in tabnum" type="tel" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">' +
         '<button class="btn btn-primary big" id="unlock">Unlock</button>' +
@@ -94,6 +93,7 @@ window.App = (function () {
     Store.load();
     if (window.Money) Money.load();
     if (locked()) { showLock(); return; }
+    if (window.Money && Money.checkSeed) Money.checkSeed().then((ready) => { if (ready && (location.hash || "").indexOf("#/money") === 0) render(); }); // is a newer plan waiting?
     if (!Store.get().onboarded) {
       document.getElementById("app").innerHTML = '<div id="view"></div>';
       document.getElementById("view").innerHTML = Screens.onboard();
@@ -103,22 +103,8 @@ window.App = (function () {
     document.getElementById("app").innerHTML = '<div id="view"></div><div id="navbar"></div>';
     render();
     maybePhaseModal();
-    maybeSync();
     maybeJoinSync();
     if (window.Sync && Sync.enabled()) Sync.start(); // returning user: reconnect live sync
-  }
-  // Did someone open a shared-wedding-list link? Offer to merge it in.
-  function maybeSync() {
-    try {
-      const b64 = new URLSearchParams(location.search).get("sync");
-      if (!b64) return;
-      history.replaceState(null, "", location.pathname + (location.hash || "")); // don't re-merge on refresh
-      const partner = (Store.get().profile.partner) || "Someone";
-      UI.sheet(partner + " shared the wedding list 💍",
-        '<p class="found">Merge their tasks into yours? Anything they marked <b>done</b> gets checked off, new tasks are added, and nothing is deleted.</p>' +
-        '<button class="btn btn-primary big" data-act="applySync" data-p="' + encodeURIComponent(b64) + '">Merge the list</button>' +
-        '<button class="btn btn-ghost big" data-act="closeSheet">Not now</button>');
-    } catch (e) {}
   }
   // Did someone open a live-sync join link (?room=...)? Offer to join.
   function maybeJoinSync() {
@@ -128,16 +114,16 @@ window.App = (function () {
       history.replaceState(null, "", location.pathname + (location.hash || ""));
       if (window.Sync && Sync.enabled() && Sync.room() === room) return; // already in this room
       const partner = (Store.get().profile.partner) || "Someone";
-      UI.sheet(partner + " invited you to sync 💍",
-        '<p class="found">Join the shared wedding list and dinner plan. Your tasks merge together and your dinners stay in step from now on. Your food log stays private.</p>' +
-        '<button class="btn btn-primary big" data-act="joinSync" data-room="' + UI.esc(room) + '">Join the shared list</button>' +
+      UI.sheet(partner + " invited you to sync",
+        '<p class="found">Join the shared to-do list, dinner plan, grocery list and money plan. They stay in step on both phones from now on. Your food log stays private.</p>' +
+        '<button class="btn btn-primary big" data-act="joinSync" data-room="' + UI.esc(room) + '">Join</button>' +
         '<button class="btn btn-ghost big" data-act="closeSheet">Not now</button>');
     } catch (e) {}
   }
   // Live-sync status changed — refresh Settings if it's the visible screen.
   function onSyncChange() { if ((location.hash || "").indexOf("#/settings") === 0) render(); }
 
-  return { boot, render, closeSheets, ui, hashPin: hash, onSyncChange, weddingInNav };
+  return { boot, render, closeSheets, ui, hashPin: hash, onSyncChange };
 })();
 
 /* =====================================================================
@@ -175,29 +161,7 @@ window.Act = (function () {
     },
     reSetup() { UI.confirmDialog("Re-run the setup questions? Your logged data stays — only the schedule and profile get rebuilt from your answers.", () => { const s = Store.get(); s.onboarded = false; Store.save(); App.closeSheets(); App.boot(); }, "Set up again"); },
 
-    /* Share the wedding task list (free, no server) */
-    shareWedding() {
-      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(Store.weddingSyncPayload()))));
-      const url = location.origin + location.pathname + "?sync=" + encodeURIComponent(b64);
-      const partner = Store.get().profile.partner || "your partner";
-      if (navigator.share) { navigator.share({ title: "Our wedding tasks", text: "Open this to sync our wedding to-do list:", url: url }).catch(function () {}); return; }
-      try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
-      UI.sheet("Share with " + partner,
-        '<p class="found">Send this link to ' + UI.esc(partner) + '. When they open it on their phone, your wedding tasks merge into theirs. Re-share anytime you make changes.</p>' +
-        '<textarea readonly rows="4" class="sharebox" onclick="this.select()">' + UI.esc(url) + '</textarea>' +
-        '<p class="muted" style="font-size:12.5px;margin-top:6px">Copied to your clipboard — paste it into a text or email.</p>' +
-        '<button class="btn btn-primary big" data-act="closeSheet">Done</button>');
-    },
-    applySync(el) {
-      try {
-        const payload = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(el.dataset.p)))));
-        const n = Store.applyWeddingSync(payload);
-        App.closeSheets(); App.render();
-        UI.toast(n ? "Merged — " + n + " task" + (n === 1 ? "" : "s") + " updated 💍" : "Already up to date");
-      } catch (e) { UI.toast("Couldn't read that link"); }
-    },
-
-    /* Live sync (Firebase) — keeps the wedding list in step automatically */
+    /* Live sync (Firebase) — keeps the shared lists and the money plan in step automatically */
     startSync() {
       if (!window.Sync || !Sync.available()) return UI.toast("Live sync isn't set up");
       Sync.turnOn();
@@ -208,20 +172,20 @@ window.Act = (function () {
       if (!window.Sync) return;
       const url = Sync.joinLink();
       const partner = Store.get().profile.partner || "your partner";
-      if (navigator.share) { navigator.share({ title: "Sync our wedding list", text: "Open this to sync our wedding to-do list with me:", url: url }).catch(function () {}); return; }
+      if (navigator.share) { navigator.share({ title: "Sync our plan", text: "Open this to sync our to-dos, dinners and money plan with me:", url: url }).catch(function () {}); return; }
       try { if (navigator.clipboard) navigator.clipboard.writeText(url); } catch (e) {}
       UI.sheet("Send " + UI.esc(partner) + " the join link",
-        '<p class="found">Send this link to ' + UI.esc(partner) + '. When they open it and tap <b>Join</b>, your wedding tasks and weekly dinner plan sync live from then on.</p>' +
+        '<p class="found">Send this link to ' + UI.esc(partner) + '. When they open it and tap <b>Join</b>, your to-dos, dinner plan, grocery list and money plan sync live from then on.</p>' +
         '<textarea readonly rows="4" class="sharebox" onclick="this.select()">' + UI.esc(url) + '</textarea>' +
         '<p class="muted" style="font-size:12.5px;margin-top:6px">Copied to your clipboard — paste it into a text or email.</p>' +
         '<button class="btn btn-primary big" data-act="closeSheet">Done</button>');
     },
     joinSync(el) {
-      if (window.Sync && Sync.join(el.dataset.room)) { App.closeSheets(); App.render(); UI.toast("Live sync on 💍"); }
+      if (window.Sync && Sync.join(el.dataset.room)) { App.closeSheets(); App.render(); UI.toast("Live sync on"); }
       else UI.toast("Couldn't read that link");
     },
     stopSync() {
-      UI.confirmDialog("Turn off live sync? Your tasks stay on this phone — they just stop syncing with " + (Store.get().profile.partner || "your partner") + ". You can turn it back on anytime.", function () {
+      UI.confirmDialog("Turn off live sync? Everything stays on this phone — it just stops syncing with " + (Store.get().profile.partner || "your partner") + ". You can turn it back on anytime.", function () {
         if (window.Sync) Sync.turnOff();
         App.closeSheets(); App.render();
         UI.toast("Live sync off");
@@ -371,23 +335,11 @@ window.Act = (function () {
       const date = el.dataset.date || T();
       const dl = Store.day(date); delete dl.skipped[el.dataset.k]; Store.save(); App.render();
     },
-    /* Busy map: tap a day → wedding picture for that day */
-    calDay(el) {
-      const d = el.dataset.date;
-      UI.sheet(DateU.fmtLong(d), Screens.calDaySheet(d));
-    },
     openPlanner(el) {
       const d = el.dataset.date;
       App.ui.viewDate = d === T() ? null : d;
       App.closeSheets();
       if (location.hash === "#/" || location.hash === "") App.render(); else location.hash = "#/";
-    },
-    /* Overdue banner: jump to the slipped month's open tasks */
-    weddingCatchup(el) {
-      App.ui.taskMonth = el.dataset.m || "all";
-      App.ui.taskStatus = "open";
-      App.closeSheets();
-      if (location.hash === "#/wedding") App.render(); else location.hash = "#/wedding";
     },
     /* Finished a block early? Offer found-time ideas + shifting the rest of
        the day earlier. Fires once per block per day. */
@@ -398,7 +350,7 @@ window.Act = (function () {
       const idx = dt.blocks.findIndex((b) => b.s === key);
       if (idx < 0) return;
       const b = dt.blocks[idx];
-      const okTypes = ["meal", "workout", "shower", "meal-prep", "wedding-checkin", "wedding-block", "flex", "mass", "review", "fintech", "work"];
+      const okTypes = ["meal", "workout", "shower", "meal-prep", "wedding-checkin", "wedding-block", "us-checkin", "us-block", "flex", "mass", "review", "fintech", "work"];
       if (okTypes.indexOf(b.type) < 0) return;
       const nowM = DateU.nowMinutes();
       const found = DateU.toMin(b.e) - nowM;
@@ -428,12 +380,10 @@ window.Act = (function () {
         sugs.push({ i: "🧺", t: "Sneak in a load of laundry" });
         sugs.push({ i: "🚶", t: "10-minute walk — free steps, clears the head" });
       }
-      const open = Store.get().weddingTasks.filter((t) => t.status !== "done");
-      const pr = { high: 0, medium: 1, low: 2 };
-      open.sort((a, c) => pr[a.priority] - pr[c.priority]);
+      const open = window.Us ? Us.openTodos() : [];
       const rows = sugs.slice(0, 3).map((s) =>
         '<div class="sug"><span>' + s.i + '</span><div>' + UI.esc(s.t) + '</div></div>').join("") +
-        (open.length ? '<div class="sug tap" data-act="goWedding"><span>💍</span><div>Wedding quick win: ' + UI.esc(open[0].title) + '</div><span class="nchev">›</span></div>' : "");
+        (open.length ? '<div class="sug tap" data-act="goUs"><span>✅</span><div>Quick win from our to-dos: ' + UI.esc(open[0].t) + '</div><span class="nchev">›</span></div>' : "");
 
       UI.sheet("Finished early 🎉",
         '<p class="found">You wrapped up <b>' + UI.esc(b.title) + '</b> about <b>' + found + ' minutes</b> ahead of schedule. A few ways to spend it:</p>' +
@@ -451,13 +401,19 @@ window.Act = (function () {
       const dl = Store.day(T()); delete dl.shift; Store.save(); App.render();
       UI.toast("Back to the planned times");
     },
-    goWedding() { App.closeSheets(); location.hash = "#/wedding"; },
     water(el) { Store.addWater(T(), parseInt(el.dataset.oz, 10)); App.render(); },
     prayer(el) { const w = el.dataset.which; const dl = Store.day(T()); Store.setPrayer(T(), w, !(w === "morning" ? dl.prayerM : dl.prayerE)); App.render(); },
     mass(el) { Store.setMass(el.dataset.date, !Store.massFor(el.dataset.date)); App.render(); UI.toast("Logged 🙏"); },
     bible() { Store.bumpBible(); App.render(); UI.toast("Bible episode #" + Store.get().settings.bibleEpisode); },
     mealEat(el) { Store.setMeal(T(), el.dataset.type, "eaten"); App.render(); },
     toggleWeekMeal(el) { Store.toggleWeekMeal(+el.dataset.i); App.render(); },
+    planFilter(el) { App.ui.planFilter = el.dataset.v; App.render(); },
+    prepStyle(el) { App.ui.prepStyle = el.dataset.v; App.render(); },
+    // seven Mexican-inspired dinners, budget-friendly ones first; rebuilds the grocery list to match
+    mexWeek() {
+      const idx = DATA.dinners.map((d, i) => ({ d: d, i: i })).filter((x) => x.d.tag === "mex").sort((a, b) => (b.d.budget ? 1 : 0) - (a.d.budget ? 1 : 0)).slice(0, 7).map((x) => x.i);
+      UI.confirmDialog("Swap this week's dinners for seven Mexican-inspired ones? The grocery list is rebuilt to match.", () => { Store.setWeekMeals(idx); App.render(); UI.toast("Week planned 🌮"); }, "Plan the week");
+    },
     buildGrocery() {
       const sel = Store.weekMeals();
       if (!sel.length) return UI.toast("Pick at least one meal first");
@@ -734,111 +690,6 @@ window.Act = (function () {
     },
     milestone(el) { Store.toggleMilestone(+el.dataset.id); App.render(); },
 
-    /* Wedding */
-    taskCycle(el) {
-      const t = Store.get().weddingTasks.find((x) => x.id === +el.dataset.id);
-      const next = { "open": "in-progress", "in-progress": "done", "done": "open" }[t.status];
-      Store.setTaskStatus(t.id, next); App.render();
-    },
-    taskMonth(el) { App.ui.taskMonth = el.value; App.render(); },
-    taskStatus(el) { App.ui.taskStatus = el.dataset.v; App.render(); },
-    // --- task-editor helpers (shared by add + edit) ---
-    monthKeyFromDate(iso) { const m = +iso.slice(5, 7), d = +iso.slice(8, 10); if (m >= 6 && m <= 10) return ["june", "july", "august", "september", "october"][m - 6]; if (m === 11 && d <= 6) return "nov-week"; return null; },
-    taskMonthOpts(sel) { return Object.keys(DATA.monthLabels).map((k) => '<option value="' + k + '"' + (sel === k ? " selected" : "") + '>' + UI.esc(DATA.monthLabels[k]) + '</option>').join(""); },
-    whoOptions(sel) {
-      const ppl = Store.get().people || [];
-      const builtins = [["manny", "Manny"], ["nicole", "Nicole"], ["both", "Both"], ["coordinator", "Coordinator"], ["vendor", "Vendor"]];
-      let o = builtins.map((b) => '<option value="' + b[0] + '"' + (sel === b[0] ? " selected" : "") + '>' + b[1] + '</option>').join("");
-      o += ppl.map((p) => '<option value="' + UI.esc(p) + '"' + (sel === p ? " selected" : "") + '>' + UI.esc(p) + '</option>').join("");
-      if (sel && builtins.every((b) => b[0] !== sel) && ppl.indexOf(sel) < 0) o += '<option value="' + UI.esc(sel) + '" selected>' + UI.esc(sel) + '</option>';
-      return o + '<option value="__new__">➕ Add someone…</option>';
-    },
-    whoField(sel) {
-      return '<label class="field"><span>Who\'s on it?</span><select id="tw" class="sel">' + Act.whoOptions(sel) + '</select></label>' +
-        '<div class="field" id="twnewwrap" style="display:none"><span>New person\'s name</span>' +
-        '<div class="presets"><input id="twnew" placeholder="e.g. Aunt Rosa" style="flex:1;min-width:0"><button type="button" class="chipbtn" id="twaddbtn">Add</button></div></div>';
-    },
-    wirePeople(body) {
-      const sel = body.querySelector("#tw"), wrap = body.querySelector("#twnewwrap"), inp = body.querySelector("#twnew"), btn = body.querySelector("#twaddbtn");
-      if (!sel || !btn) return;
-      sel.addEventListener("change", () => { if (sel.value === "__new__") { wrap.style.display = ""; inp.focus(); } else wrap.style.display = "none"; });
-      btn.addEventListener("click", () => { const name = Store.addPerson(inp.value); if (!name) return UI.toast("Type a name"); sel.innerHTML = Act.whoOptions(name); wrap.style.display = "none"; inp.value = ""; });
-    },
-    addTask() {
-      const dm = (App.ui.taskMonth && App.ui.taskMonth !== "all") ? App.ui.taskMonth : null;
-      UI.sheet("Add wedding task",
-        '<label class="field"><span>Task</span><input id="tt" autofocus></label>' +
-        '<label class="field"><span>Details</span><input id="td"></label>' +
-        '<label class="field"><span>Due date (optional)</span><input type="date" id="tdue"></label>' +
-        '<label class="field"><span>Month</span><select id="tm" class="sel">' + Act.taskMonthOpts(dm) + '</select></label>' +
-        Act.whoField("both") +
-        '<label class="field"><span>Priority</span><select id="tp" class="sel"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>' +
-        '<button class="btn btn-primary big" data-act="saveTask">Add task</button>',
-        (body) => Act.wirePeople(body));
-    },
-    saveTask() {
-      const title = val("tt"); if (!title) return UI.toast("Enter a task");
-      const due = val("tdue"); let month = val("tm"); if (due) { const mk = Act.monthKeyFromDate(due); if (mk) month = mk; }
-      let who = val("tw"); if (who === "__new__") who = "both";
-      Store.addTask({ title, desc: val("td"), month, who, priority: val("tp"), due: due || null });
-      App.closeSheets(); App.render(); UI.toast("Task added" + (due ? " · due " + DateU.fmtShort(due) : ""));
-    },
-    editTask(el) {
-      const t = Store.get().weddingTasks.find((x) => x.id === +el.dataset.id); if (!t) return;
-      UI.sheet("Edit task",
-        '<input type="hidden" id="eid" value="' + t.id + '">' +
-        '<label class="field"><span>Task</span><input id="tt" value="' + UI.esc(t.title) + '"></label>' +
-        '<label class="field"><span>Details</span><input id="td" value="' + UI.esc(t.desc || "") + '"></label>' +
-        '<label class="field"><span>Due date (optional)</span><input type="date" id="tdue" value="' + (t.due || "") + '"></label>' +
-        '<label class="field"><span>Month</span><select id="tm" class="sel">' + Act.taskMonthOpts(t.month) + '</select></label>' +
-        Act.whoField(t.who) +
-        '<label class="field"><span>Priority</span><select id="tp" class="sel">' + ["high", "medium", "low"].map((p) => '<option value="' + p + '"' + (t.priority === p ? " selected" : "") + '>' + p.charAt(0).toUpperCase() + p.slice(1) + '</option>').join("") + '</select></label>' +
-        '<label class="field"><span>Status</span><select id="tstat" class="sel">' + [["open", "Open"], ["in-progress", "In progress"], ["done", "Done"]].map((s) => '<option value="' + s[0] + '"' + (t.status === s[0] ? " selected" : "") + '>' + s[1] + '</option>').join("") + '</select></label>' +
-        '<button class="btn btn-primary big" data-act="saveEditTask">Save changes</button>' +
-        '<button class="btn btn-ghost big danger" data-act="deleteTask" data-id="' + t.id + '">🗑 Delete task</button>',
-        (body) => Act.wirePeople(body));
-    },
-    saveEditTask() {
-      const id = +val("eid"); const title = val("tt"); if (!title) return UI.toast("Enter a task");
-      const due = val("tdue"); let month = val("tm"); if (due) { const mk = Act.monthKeyFromDate(due); if (mk) month = mk; }
-      let who = val("tw"); if (who === "__new__") who = "both";
-      Store.setTask({ id, title, desc: val("td"), month, who, priority: val("tp"), status: val("tstat"), due: due || null });
-      App.closeSheets(); App.render(); UI.toast("Task updated");
-    },
-    deleteTask(el) {
-      const id = +el.dataset.id;
-      UI.confirmDialog("Delete this task for good?", () => { Store.deleteTask(id); App.closeSheets(); App.render(); UI.toast("Task deleted"); }, "Delete");
-    },
-
-    editVendor(el) {
-      const v = Store.get().vendors.find((x) => x.id === +el.dataset.id);
-      const opt = (s, t) => '<option value="' + s + '"' + (v.status === s ? " selected" : "") + '>' + t + '</option>';
-      UI.sheet("Edit " + v.name,
-        '<input type="hidden" id="vid" value="' + v.id + '">' +
-        '<label class="field"><span>Contract status</span><select id="vstatus" class="sel">' +
-          opt("no-contract", "No contract") + opt("sent", "Sent") + opt("signed", "Signed") + opt("complete", "Complete") + '</select></label>' +
-        '<label class="field"><span>Cost ($)</span><input id="vcost" type="number" inputmode="numeric" value="' + (v.cost || "") + '"></label>' +
-        '<label class="field"><span>Notes</span><textarea id="vnotes" rows="3">' + UI.esc(v.notes || "") + '</textarea></label>' +
-        '<button class="btn btn-primary big" data-act="saveVendor">Save</button>');
-    },
-    saveVendor() {
-      const id = +val("vid"), v = Store.get().vendors.find((x) => x.id === id);
-      v.status = val("vstatus"); v.cost = num("vcost"); v.notes = val("vnotes");
-      Store.saveVendor(v); App.closeSheets(); App.render(); UI.toast("Vendor saved");
-    },
-
-    memToggle(el) { const m = Store.get().memoriam.find((x) => x.id === +el.dataset.id); m[el.dataset.field] = !m[el.dataset.field]; Store.saveMemoriam(m); App.render(); },
-    editMem(el) {
-      const m = Store.get().memoriam.find((x) => x.id === +el.dataset.id);
-      UI.sheet("Edit",
-        '<input type="hidden" id="mid" value="' + m.id + '">' +
-        '<label class="field"><span>Name</span><input id="mname" value="' + UI.esc(m.name) + '" autofocus></label>' +
-        '<label class="field"><span>Relationship</span><input id="mrel" value="' + UI.esc(m.rel) + '"></label>' +
-        '<label class="field"><span>Notes</span><textarea id="mnotes" rows="2">' + UI.esc(m.notes || "") + '</textarea></label>' +
-        '<button class="btn btn-primary big" data-act="saveMem">Save</button>');
-    },
-    saveMem() { const id = +val("mid"), m = Store.get().memoriam.find((x) => x.id === id); m.name = val("mname"); m.rel = val("mrel"); m.notes = val("mnotes"); Store.saveMemoriam(m); App.closeSheets(); App.render(); UI.toast("Saved"); },
-
     /* Review */
     saveReview(el) {
       const d = el.dataset;
@@ -863,7 +714,7 @@ window.Act = (function () {
         '<div class="macro3"><label class="field"><span>Protein goal (g)</span><input id="pprot" type="number" inputmode="numeric" value="' + (p.proteinTarget || 180) + '"></label>' +
         '<label class="field"><span>Carbs goal (g)</span><input id="pcarb" type="number" inputmode="numeric" value="' + (p.carbTarget || 170) + '"></label>' +
         '<label class="field"><span>Fat goal (g)</span><input id="pfat" type="number" inputmode="numeric" value="' + (p.fatTarget || 65) + '"></label></div>' +
-        '<label class="field"><span>Wedding date</span><input id="pwd" type="date" value="' + p.weddingDate + '"></label>' +
+        '<label class="field"><span>Wedding day</span><input id="pwd" type="date" value="' + p.weddingDate + '"></label>' +
         '<button class="btn btn-primary big" data-act="saveProfile">Save</button>');
     },
     saveProfile() {
@@ -889,10 +740,10 @@ window.Act = (function () {
     },
 
     /* Calendar reminders (.ics) — native iPhone notifications, no server.
-       Recurring alerts through Nov 6, then they stop on their own. */
+       Recurring alerts for the next six months, then they stop on their own. */
     buildICS() {
       const TZ = "America/New_York";
-      const UNTIL = "20261107T045959Z"; // end of Nov 6, Eastern
+      const UNTIL = DateU.addDays(T(), 183).replace(/-/g, "") + "T045959Z"; // about six months out
       const BY = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
       const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
       const today = T();
@@ -961,7 +812,7 @@ window.Act = (function () {
     },
     importData() {
       const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json";
-      inp.onchange = () => { const f = inp.files[0]; if (!f) return; f.text().then((t) => { try { Store.importJSON(t); App.ui.taskMonth = undefined; App.render(); UI.toast("Backup restored"); } catch (e) { UI.toast("Could not read that file"); } }); };
+      inp.onchange = () => { const f = inp.files[0]; if (!f) return; f.text().then((t) => { try { Store.importJSON(t); App.render(); UI.toast("Backup restored"); } catch (e) { UI.toast("Could not read that file"); } }); };
       inp.click();
     },
     resetAll() { UI.confirmDialog("Erase ALL your logged data and start fresh? This cannot be undone.", () => { Store.reset(); App.render(); UI.toast("Reset complete"); }, "Erase everything"); }
@@ -1003,6 +854,7 @@ document.addEventListener("input", function (e) {
   stashTimer = setTimeout(function () { Act.stashRow(+m[1], +m[2]); }, 350);
 });
 if (window.MoneyActs) Object.assign(Act, window.MoneyActs);
+if (window.UsActs) Object.assign(Act, window.UsActs);
 window.addEventListener("hashchange", function () { App.render(); });
 window.addEventListener("DOMContentLoaded", function () {
   App.boot();

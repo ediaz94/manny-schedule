@@ -54,7 +54,7 @@ window.DATA = (function () {
   /* ---- Block-type icons & labels ------------------------------------- */
   const blockIcon = {
     wake: "💧", meal: "🍽️", prayer: "🙏", commute: "🚗", work: "💼",
-    fintech: "📈", workout: "🏋️", "wedding-checkin": "💍", "wedding-block": "💍",
+    fintech: "📈", workout: "🏋️", "wedding-checkin": "💞", "wedding-block": "🏡", "us-checkin": "💞", "us-block": "🏡",
     flex: "⚙️", shower: "🚿", "meal-prep": "🍱", mass: "⛪", rest: "🌙", review: "📊"
   };
   const mealEmojiByTitle = { "Light Breakfast": "🍳", "Grocery Run": "🛒" };
@@ -86,8 +86,8 @@ window.DATA = (function () {
       { s: "17:30", e: "18:20", type: "workout", title: "Upper Push + Core", desc: "Bench, shoulder press, incline, triceps, wood chops, knee raises. ~50 min." },
       { s: "18:50", e: "19:10", type: "shower", title: "Shower & Reset", desc: "Quick shower." },
       { s: "19:10", e: "20:00", type: "meal", title: "Dinner with Nicole", desc: "Phones away.", meal: "dinner" },
-      { s: "20:00", e: "20:30", type: "wedding-checkin", title: "Wedding Check-in", desc: "30 min focused. Pick top 3 items, knock them out." },
-      { s: "20:30", e: "21:15", type: "flex", title: "Flex Block", desc: "Choose: Finamigo, wedding to-dos, hobby, or rest." },
+      { s: "20:00", e: "20:30", type: "us-checkin", title: "Check-in with Nicole", desc: "Our to-dos, the money check-in on paydays, and the week ahead. Pick the top 3 and knock them out." },
+      { s: "20:30", e: "21:15", type: "flex", title: "Flex Block", desc: "Choose: Finamigo, our to-dos, a hobby, or rest." },
       { s: "21:30", e: "21:45", type: "prayer", title: "Evening Prayer", desc: "Examen.", prayer: "evening" },
       { s: "21:45", e: "21:50", type: "rest", title: "Lights Out", desc: "DND on." }
     ]},
@@ -115,7 +115,7 @@ window.DATA = (function () {
       { s: "17:30", e: "18:30", type: "workout", title: "Lower Body — Volume + Mobility", desc: "Bulgarian split squats, step-ups, hip thrusts, leg curls, Cossack squats, 20-min mobility. ~60 min." },
       { s: "18:50", e: "19:10", type: "shower", title: "Shower & Reset", desc: "Quick shower." },
       { s: "19:10", e: "20:00", type: "meal", title: "Dinner with Nicole", desc: "Phones away.", meal: "dinner" },
-      { s: "20:00", e: "20:30", type: "wedding-checkin", title: "Wedding Check-in", desc: "30 min focused." },
+      { s: "20:00", e: "20:30", type: "us-checkin", title: "Check-in with Nicole", desc: "30 min together: our to-dos and the week ahead." },
       { s: "20:30", e: "21:15", type: "flex", title: "Flex Block", desc: "Choose." },
       { s: "21:30", e: "21:45", type: "prayer", title: "Evening Prayer", desc: "Examen.", prayer: "evening" },
       { s: "21:45", e: "21:50", type: "rest", title: "Lights Out", desc: "" }
@@ -134,14 +134,14 @@ window.DATA = (function () {
       { s: "21:30", e: "21:45", type: "prayer", title: "Evening Prayer", desc: "Examen.", prayer: "evening" },
       { s: "21:45", e: "21:50", type: "rest", title: "Lights Out", desc: "" }
     ]},
-    { dow: 6, name: "Saturday — Long Run + Prep + Wedding", workoutType: "long-run", weighIn: false, blocks: [
+    { dow: 6, name: "Saturday — Long Run + Prep + Home", workoutType: "long-run", weighIn: false, blocks: [
       { s: "07:00", e: "07:30", type: "wake", title: "Slow Wake", desc: "Sleep in a little. Light breakfast. Morning prayer.", prayer: "morning" },
       { s: "07:30", e: "09:00", type: "workout", title: "Long Run / Conditioning", desc: "60–75 min. Steady-state + posterior chain. Saturday is your big fitness highlight." },
       { s: "09:00", e: "09:45", type: "meal", title: "Shower + Breakfast #2", desc: "Post-workout: eggs, oats, fruit.", meal: "breakfast" },
       { s: "09:45", e: "10:30", type: "meal-prep", title: "Grocery Run", desc: "Aldi (14070 Abercorn) first — $60–80 staples. Then Publix (11701 Abercorn) — $30–50 produce/fish.", grocery: true },
       { s: "10:30", e: "12:00", type: "meal-prep", title: "Meal Prep", desc: "90 min — roast veg, cook proteins, portion 5 lunches.", prep: true },
       { s: "12:00", e: "13:30", type: "meal", title: "Lunch + Decompress", desc: "With Nicole.", meal: "lunch" },
-      { s: "13:30", e: "15:30", type: "wedding-block", title: "Wedding Power Block", desc: "Big weekly push with Nicole. Vendors, RSVPs, timeline, in memoriam, payments." },
+      { s: "13:30", e: "15:30", type: "us-block", title: "Home & Us Block", desc: "Weekly push with Nicole: our to-do list, house projects, errands, planning the week." },
       { s: "15:30", e: "17:30", type: "flex", title: "Flex Block", desc: "Home improvement, Finamigo client work, options research, or rest." },
       { s: "17:30", e: "22:00", type: "meal", title: "Date Night or Low-Key Evening", desc: "Plan one Saturday per month as a real date night.", dateNight: true },
       { s: "22:00", e: "22:05", type: "rest", title: "Lights Out", desc: "" }
@@ -268,7 +268,7 @@ window.DATA = (function () {
       desc: "Apple + 1 tbsp peanut butter", alt: "Hard-boiled egg + handful of almonds", cal: 200, protein: 8, c: 22, f: 9, col: 1 },
     { type: "lunch", time: "12:00", label: "Lunch (prepped)",
       desc: "5–6 oz grilled chicken or turkey, 1 cup quinoa or brown rice, 2 cups roasted veg, olive oil + lemon.",
-      alt: null, cal: 550, protein: 45, c: 48, f: 18, col: 0 },
+      alt: "Burrito bowl: tinga or pollo asado, cilantro-lime rice, black beans, salsa, a little avocado", cal: 550, protein: 45, c: 48, f: 18, col: 0 },
     { type: "pre-workout", time: "17:00", label: "Pre-Workout",
       desc: "Banana + scoop of whey protein in water", alt: "Rice cake with peanut butter", cal: 200, protein: 25, c: 20, f: 2, col: 1 },
     { type: "dinner", time: "19:15", label: "Dinner",
@@ -342,7 +342,7 @@ window.DATA = (function () {
         "In the same skillet, sauté apple 2 min; add Dijon + stock, simmer 3 min, swirl in butter.",
         "Slice the pork, spoon the apple-Dijon sauce over. Serve with sprouts and quinoa."],
       time: "40 min", protein: "~45 g" },
-    { name: "Carne Asada Tacos", dow: 0, blurb: "corn tortillas, cabbage slaw, avocado, lime", defrost: "flank steak (start the marinade too)",
+    { tag: "mex", name: "Carne Asada Tacos", dow: 0, blurb: "corn tortillas, cabbage slaw, avocado, lime", defrost: "flank steak (start the marinade too)",
       ingredients: ["1 lb flank or skirt steak", "Marinade: ¼ cup lime juice, 2 cloves garlic, ¼ cup cilantro, 1 tbsp oil, salt, cumin",
         "Corn tortillas", "2 cups shredded cabbage", "1 avocado", "Lime wedges", "Extra cilantro"],
       steps: [
@@ -381,13 +381,13 @@ window.DATA = (function () {
       steps: ["Heat oven 425°F. Toss sweet potato in oil/salt/paprika; roast 15 min.",
         "Add salmon + asparagus to the pan; roast 12–14 min more until salmon flakes.", "Finish with lemon."],
       time: "35 min", protein: "~38 g" },
-    { name: "Turkey Taco Bowl", dow: null, blurb: "seasoned ground turkey, rice, beans, salsa, avocado", defrost: "ground turkey",
+    { tag: "mex", name: "Turkey Taco Bowl", dow: null, blurb: "seasoned ground turkey, rice, beans, salsa, avocado", defrost: "ground turkey",
       ingredients: ["1 lb ground turkey", "1 packet taco seasoning (or cumin/chili/garlic)", "1 cup rice (dry)", "1 can black beans",
         "Salsa", "1 avocado", "Shredded cheese", "Lime"],
       steps: ["Cook rice.", "Brown turkey, add seasoning + splash of water, simmer 5 min.", "Warm beans.",
         "Build bowls: rice, beans, turkey, salsa, avocado, cheese, lime."],
       time: "25 min", protein: "~42 g" },
-    { name: "Chicken Fajita Bowl", dow: null, blurb: "peppers & onions, chicken, rice, guac",
+    { tag: "mex", name: "Chicken Fajita Bowl", dow: null, blurb: "peppers & onions, chicken, rice, guac",
       ingredients: ["2 chicken breasts, sliced", "3 bell peppers, sliced", "1 onion, sliced", "Fajita seasoning", "1 cup rice (dry)",
         "Guacamole", "Lime", "Olive oil"],
       steps: ["Cook rice.", "Sear chicken with seasoning until cooked; remove.", "Sauté peppers + onion 6 min.",
@@ -398,7 +398,7 @@ window.DATA = (function () {
       steps: ["Cook rice.", "Sear seasoned thighs skin-down 6 min, flip 5 min.",
         "Add honey, garlic, soy, vinegar; simmer 3 min until glazed.", "Roast or steam green beans. Serve."],
       time: "35 min", protein: "~40 g" },
-    { name: "Shrimp Tacos", dow: null, blurb: "cabbage slaw, chipotle crema, corn tortillas", defrost: "shrimp",
+    { tag: "mex", name: "Shrimp Tacos", dow: null, blurb: "cabbage slaw, chipotle crema, corn tortillas", defrost: "shrimp",
       ingredients: ["1 lb shrimp", "Corn tortillas", "2 cups shredded cabbage", "Chipotle crema (sour cream + chipotle + lime)",
         "Cilantro", "Lime", "Cumin & chili powder"],
       steps: ["Season shrimp with cumin/chili; sauté 3 min.", "Mix crema.", "Warm tortillas.",
@@ -474,7 +474,162 @@ window.DATA = (function () {
       steps: ["Cook quinoa (1 cup quinoa + 2 cups water, 15 min); cool slightly.", "Rinse chickpeas (pan-crisp 5 min for texture, optional).",
         "Whisk the lemon-oregano dressing.", "Toss quinoa, chickpeas, cucumber, tomatoes, olives with dressing.",
         "Top with feta and parsley."],
-      time: "25 min", protein: "~20 g" }
+      time: "25 min", protein: "~20 g" },
+    // ---- Mexican-inspired (added December 2026). Most are cheap to make and reheat well for lunches. ----
+    { tag: "mex", budget: true, name: "Chicken Tinga Tostadas", dow: null, blurb: "shredded chicken in smoky chipotle-tomato sauce on crisp tostadas", defrost: "chicken thighs",
+      ingredients: ["1.5 lb boneless chicken thighs or breasts", "1 white onion, half sliced, half for the pot", "3 cloves garlic", "1 can (14 oz) fire-roasted tomatoes",
+        "2 chipotles in adobo + 1 tbsp of the sauce", "1 tsp Mexican oregano", "8 tostadas (or bake corn tortillas until crisp)", "1 can refried or mashed black beans", "Shredded lettuce or cabbage", "Queso fresco", "Lime wedges", "Salt"],
+      steps: [
+        "Simmer the chicken with half an onion, 1 garlic clove and salt in water to cover, 20 min. Shred. Keep 1 cup of the broth.",
+        "Blend the tomatoes, chipotles, adobo sauce, 2 garlic cloves and oregano until smooth.",
+        "Sauté the sliced onion in a little oil until soft, 5 min. Pour in the sauce and simmer 5 min.",
+        "Add the shredded chicken and a splash of broth. Simmer 8–10 min until it's saucy, not soupy. Salt to taste.",
+        "Spread warm beans on each tostada, pile on tinga, then lettuce, queso fresco and a squeeze of lime.",
+        "Leftover tinga makes burrito bowls for lunch."],
+      time: "45 min", protein: "~42 g" },
+    { tag: "mex", budget: true, name: "Pollo en Salsa Verde", dow: null, blurb: "chicken thighs simmered in tomatillo salsa, with rice and warm tortillas", defrost: "chicken thighs",
+      ingredients: ["6 bone-in or boneless chicken thighs", "1 lb tomatillos, husked and rinsed", "1–2 jalapeños or serranos", "½ white onion", "2 cloves garlic", "1 small bunch cilantro",
+        "1 cup chicken stock", "1 cup long-grain rice", "Corn tortillas", "Salt & pepper", "1 tbsp olive oil"],
+      steps: [
+        "Boil the tomatillos and chiles 8 min until olive-green and soft. Drain.",
+        "Blend them with the onion, garlic, cilantro and ½ cup stock. Salt to taste.",
+        "Season the chicken and brown it in oil, 4 min a side.",
+        "Pour the salsa over the chicken, add the rest of the stock, cover and simmer 25 min until tender.",
+        "Cook the rice while it simmers.",
+        "Serve the chicken over rice with plenty of sauce and warm tortillas."],
+      time: "50 min", protein: "~45 g" },
+    { tag: "mex", budget: true, name: "Slow-Cooker Carnitas", dow: null, blurb: "citrus-braised pork, crisped under the broiler, for tacos all week", defrost: "pork shoulder (the night before)",
+      ingredients: ["3 lb boneless pork shoulder, cut into big chunks", "1 orange, juiced (drop the halves in too)", "2 limes, juiced", "1 white onion, quartered", "5 cloves garlic",
+        "2 tsp cumin", "2 tsp Mexican oregano", "2 bay leaves", "Corn tortillas", "Chopped onion + cilantro", "Salsa verde", "Salt & pepper"],
+      steps: [
+        "Rub the pork with salt, pepper, cumin and oregano.",
+        "Put it in the slow cooker with the onion, garlic, bay leaves, citrus juice and the orange halves.",
+        "Cook on low 8 hours (or high 4–5) until it falls apart. Shred, and keep the juices.",
+        "Spread the pork on a sheet pan, spoon some juices over it, and broil 4–5 min until the edges crisp.",
+        "Serve in warm tortillas with onion, cilantro, salsa verde and lime.",
+        "This makes about 8 servings. Freeze half in its juices for another week."],
+      time: "20 min + slow cooker", protein: "~40 g" },
+    { tag: "mex", budget: true, name: "Picadillo", dow: null, blurb: "ground beef or turkey with potatoes, carrots and tomato, over rice", defrost: "ground beef or turkey",
+      ingredients: ["1 lb lean ground beef or turkey", "2 medium potatoes, small dice", "2 carrots, small dice", "½ white onion, chopped", "2 cloves garlic", "1 can (14 oz) diced tomatoes or 3 Roma tomatoes blended",
+        "1 jalapeño, minced (optional)", "1 tsp cumin", "1 cup long-grain rice", "Corn tortillas", "Salt & pepper"],
+      steps: [
+        "Start the rice.",
+        "Brown the meat in a wide skillet, breaking it up. Drain most of the fat.",
+        "Add the onion, garlic and jalapeño; cook 3 min.",
+        "Add the potatoes, carrots, tomatoes, cumin, salt and ½ cup water.",
+        "Cover and simmer 15–18 min until the potatoes are tender. Uncover to thicken.",
+        "Serve over rice or in tortillas. Even better the next day."],
+      time: "35 min", protein: "~38 g" },
+    { tag: "mex", budget: true, name: "Chicken Tortilla Soup", dow: null, blurb: "brothy tomato-chile soup with chicken, avocado and crisp tortilla strips", defrost: "chicken breasts",
+      ingredients: ["1 lb chicken breasts or thighs", "1 can (14 oz) fire-roasted tomatoes", "½ white onion", "2 cloves garlic", "1 chipotle in adobo (or 1 dried guajillo, soaked)", "6 cups chicken stock",
+        "1 can black beans, rinsed", "1 cup corn (frozen is fine)", "4 corn tortillas, cut into strips", "1 avocado", "Queso fresco", "Lime wedges", "Cilantro", "1 tbsp olive oil", "Salt"],
+      steps: [
+        "Blend the tomatoes, onion, garlic and chipotle until smooth.",
+        "Fry the purée in oil in a soup pot 5 min until it darkens.",
+        "Add the stock and chicken. Simmer 20 min, then pull the chicken out and shred it.",
+        "Return the chicken with the beans and corn. Simmer 5 min. Salt to taste.",
+        "Toss the tortilla strips with a little oil and salt; bake at 400°F for 8–10 min until crisp.",
+        "Ladle into bowls and top with tortilla strips, avocado, queso fresco, cilantro and lime."],
+      time: "40 min", protein: "~40 g" },
+    { tag: "mex", budget: true, name: "Pozole Verde (weeknight)", dow: null, blurb: "chicken and hominy in a green chile broth, with cabbage, radish and lime", defrost: "chicken thighs",
+      ingredients: ["1.5 lb boneless chicken thighs", "2 cans (15 oz) white hominy, drained and rinsed", "1 lb tomatillos, husked", "2 poblano peppers", "1 jalapeño", "½ white onion", "3 cloves garlic",
+        "1 small bunch cilantro", "6 cups chicken stock", "1 tsp Mexican oregano", "Shredded cabbage", "Sliced radishes", "Lime wedges", "Tostadas", "Salt"],
+      steps: [
+        "Simmer the chicken in the stock 20 min. Shred it and keep the broth.",
+        "Broil the tomatillos, poblanos and jalapeño until charred, about 8 min. Peel and seed the poblanos.",
+        "Blend them with the onion, garlic, cilantro and a cup of broth.",
+        "Pour the green sauce into the pot of broth. Add the hominy and oregano. Simmer 15 min.",
+        "Return the chicken and salt to taste.",
+        "Serve with cabbage, radish, lime and tostadas on the side."],
+      time: "50 min", protein: "~42 g" },
+    { tag: "mex", name: "Enchiladas Verdes", dow: null, blurb: "chicken enchiladas baked in salsa verde, lighter on the cheese", defrost: "chicken breasts",
+      ingredients: ["3 cups shredded cooked chicken (leftover tinga or salsa verde chicken works)", "10 corn tortillas", "2 cups salsa verde (homemade or a jar)", "1 cup shredded Monterey Jack or Oaxaca cheese",
+        "¼ cup plain Greek yogurt or crema", "½ white onion, thinly sliced", "Cilantro", "1 can black beans"],
+      steps: [
+        "Heat oven to 400°F. Warm the tortillas in a dry pan or the microwave so they roll without cracking.",
+        "Spread ½ cup salsa in a baking dish.",
+        "Fill each tortilla with chicken, roll, and set seam-side down.",
+        "Pour the rest of the salsa over the top and scatter the cheese.",
+        "Bake 15–18 min until bubbling.",
+        "Top with thin onion, cilantro and a drizzle of yogurt. Serve with black beans."],
+      time: "35 min", protein: "~44 g" },
+    { tag: "mex", name: "Baja Fish Tacos (not fried)", dow: null, blurb: "pan-seared spiced white fish, cabbage slaw, lime crema", defrost: "white fish fillets",
+      ingredients: ["1 lb tilapia, cod or mahi-mahi", "1 tsp chili powder", "1 tsp cumin", "½ tsp garlic powder", "8 corn tortillas", "2 cups shredded cabbage", "¼ cup plain Greek yogurt",
+        "2 limes", "1 chipotle in adobo, minced (optional)", "Cilantro", "1 avocado", "1 tbsp olive oil", "Salt"],
+      steps: [
+        "Pat the fish dry. Rub with chili powder, cumin, garlic powder and salt.",
+        "Stir the yogurt with the juice of 1 lime, the chipotle and a pinch of salt.",
+        "Toss the cabbage with lime juice, cilantro and salt.",
+        "Sear the fish in oil over medium-high, 3 min a side, until it flakes.",
+        "Warm the tortillas in a dry pan.",
+        "Build: fish, slaw, avocado, lime crema."],
+      time: "20 min", protein: "~38 g" },
+    { tag: "mex", budget: true, name: "Sopa de Albóndigas", dow: null, blurb: "meatball soup with rice, carrots, potato and zucchini", defrost: "ground turkey or beef",
+      ingredients: ["1 lb lean ground turkey or beef", "¼ cup uncooked long-grain rice", "1 egg", "2 tbsp chopped mint or cilantro", "2 cloves garlic, minced", "1 can (14 oz) crushed tomatoes",
+        "½ white onion, chopped", "2 carrots, sliced", "2 potatoes, cubed", "2 zucchini, cut into chunks", "6 cups chicken or beef stock", "1 tsp cumin", "Lime wedges", "Salt & pepper"],
+      steps: [
+        "Mix the meat with the rice, egg, mint, half the garlic, cumin, salt and pepper. Roll into 1-inch meatballs.",
+        "Sauté the onion and the rest of the garlic in a soup pot 3 min. Add the tomatoes and cook 3 min.",
+        "Add the stock and bring to a simmer.",
+        "Drop in the meatballs, carrots and potatoes. Simmer gently 20 min.",
+        "Add the zucchini and cook 8 min more.",
+        "Serve with lime and warm tortillas."],
+      time: "50 min", protein: "~38 g" },
+    { tag: "mex", budget: true, name: "Pollo Asado Bowl", dow: null, blurb: "citrus-marinated grilled chicken, cilantro-lime rice, black beans, pico de gallo", defrost: "chicken thighs (start the marinade too)",
+      ingredients: ["1.5 lb boneless chicken thighs", "Marinade: juice of 1 orange and 2 limes, 3 cloves garlic, 1 tsp cumin, 1 tsp Mexican oregano, 1 tsp chili powder, 1 tbsp oil, salt",
+        "1 cup long-grain rice", "1 can black beans", "2 Roma tomatoes", "¼ white onion", "1 jalapeño", "Cilantro", "2 limes", "1 avocado"],
+      steps: [
+        "Marinate the chicken at least 30 min (overnight is better).",
+        "Cook the rice; stir in lime juice and chopped cilantro.",
+        "Dice the tomato, onion and jalapeño with cilantro, lime and salt for pico de gallo.",
+        "Grill or pan-sear the chicken over medium-high, 5–6 min a side, to 175°F. Rest, then chop.",
+        "Warm the beans.",
+        "Bowl it: rice, beans, chicken, pico, avocado. Makes great lunches."],
+      time: "35 min (+ marinade)", protein: "~46 g" },
+    { tag: "mex", budget: true, name: "Chilaquiles Verdes with Eggs", dow: null, blurb: "tortilla chips simmered in salsa verde, topped with fried eggs",
+      ingredients: ["8 corn tortillas, cut into wedges (or sturdy tortilla chips)", "2 cups salsa verde", "4 eggs", "½ cup shredded chicken (optional, for more protein)", "Queso fresco",
+        "¼ white onion, thinly sliced", "Cilantro", "1 avocado", "1 can refried beans"],
+      steps: [
+        "Bake the tortilla wedges at 400°F for 10–12 min until crisp (skip if using chips).",
+        "Warm the salsa in a wide skillet until it simmers.",
+        "Fold in the chips and chicken; cook 1–2 min so they soften but keep some crunch.",
+        "Fry the eggs in a separate pan.",
+        "Plate the chilaquiles, top with eggs, queso fresco, onion and cilantro.",
+        "Serve right away with beans and avocado."],
+      time: "20 min", protein: "~30 g" },
+    { tag: "mex", name: "Calabacitas con Pollo", dow: null, blurb: "chicken, zucchini, corn and tomato skillet — light and quick", defrost: "chicken breasts",
+      ingredients: ["1 lb chicken breast, bite-size pieces", "3 zucchini or Mexican squash, diced", "1 cup corn", "2 Roma tomatoes, diced", "½ white onion, chopped", "2 cloves garlic",
+        "1 poblano or jalapeño, diced", "½ tsp cumin", "Queso fresco", "Corn tortillas", "1 tbsp olive oil", "Salt & pepper"],
+      steps: [
+        "Season the chicken with cumin, salt and pepper. Sear in oil until golden, 5–6 min. Set aside.",
+        "In the same pan cook the onion, garlic and chile 3 min.",
+        "Add the zucchini and corn; cook 5 min until just tender.",
+        "Add the tomatoes and the chicken; simmer 5 min.",
+        "Crumble queso fresco over the top.",
+        "Serve with warm tortillas."],
+      time: "25 min", protein: "~40 g" },
+    { tag: "mex", name: "Camarones a la Diabla", dow: null, blurb: "shrimp in a spicy chipotle-tomato sauce over rice", defrost: "shrimp",
+      ingredients: ["1 lb large shrimp, peeled", "3 Roma tomatoes", "2–3 chipotles in adobo (fewer for mild)", "2 cloves garlic", "¼ white onion", "1 tbsp butter", "1 cup long-grain rice",
+        "1 avocado", "Lime wedges", "Cilantro", "Salt"],
+      steps: [
+        "Start the rice.",
+        "Blend the tomatoes, chipotles, garlic and onion until smooth.",
+        "Simmer the sauce in a skillet 8 min until it thickens. Salt to taste.",
+        "Add the shrimp and cook 3–4 min, turning once, until pink.",
+        "Swirl in the butter off the heat.",
+        "Serve over rice with avocado, cilantro and lime."],
+      time: "25 min", protein: "~36 g" },
+    { tag: "mex", budget: true, name: "Sopa de Lentejas", dow: null, blurb: "Mexican lentil soup with tomato, carrot and a little chorizo or bacon (optional)",
+      ingredients: ["1½ cups brown lentils, rinsed", "2 Roma tomatoes", "½ white onion", "2 cloves garlic", "2 carrots, diced", "1 potato, diced", "2 oz chorizo or 2 slices bacon (optional)",
+        "6 cups chicken or vegetable stock", "1 bay leaf", "Cilantro", "Lime wedges", "Salt & pepper"],
+      steps: [
+        "Blend the tomatoes, onion and garlic.",
+        "If using chorizo or bacon, brown it in the soup pot. Otherwise heat a little oil.",
+        "Fry the tomato purée 4 min.",
+        "Add the lentils, carrots, potato, stock and bay leaf.",
+        "Simmer 30–35 min until the lentils are tender. Salt at the end.",
+        "Serve with cilantro and lime. Add a fried egg or shredded chicken for more protein."],
+      time: "45 min", protein: "~24 g" }
   ];
 
   /* ---- Meal-prep workflow (Saturday) — step-by-step ------------------- */
@@ -485,6 +640,16 @@ window.DATA = (function () {
     { title: "Hard-boil 6 eggs", desc: "12 min in boiling water, then ice bath. Grab-and-go snacks." },
     { title: "Portion into 5 lunch containers", desc: "Protein + grain + veg in each. Drizzle olive oil + lemon when reheating." },
     { title: "Wash & chop fresh produce", desc: "For the week's snacks and dinner cooks. Store in airtight containers." }
+  ];
+
+  /* ---- Mexican-style prep: the same 90 minutes, different flavors ------ */
+  const mealPrepMex = [
+    { title: "Cook a pot of beans", desc: "1 lb dried pinto or black beans with half an onion, garlic and a bay leaf: 90 min on the stove or 35 min in a pressure cooker. Salt at the end. Half whole, half mashed for refried." },
+    { title: "Make a batch of salsa verde", desc: "Boil 1.5 lb tomatillos and 2 jalapeños 8 min; blend with onion, garlic, cilantro and salt. Keeps a week. Use it on chicken, eggs, enchiladas and chilaquiles." },
+    { title: "Cook 3 lbs of chicken two ways", desc: "Half as tinga (shredded, chipotle-tomato), half as pollo asado (citrus, cumin, oregano; grilled and chopped). Two flavors, one cook." },
+    { title: "Cilantro-lime rice", desc: "2 cups dry long-grain rice. Fluff with lime juice, chopped cilantro and a pinch of salt." },
+    { title: "Pico de gallo + pickled onions", desc: "Dice tomato, onion, jalapeño and cilantro with lime and salt. Slice a red onion into lime juice and salt for quick pickles." },
+    { title: "Portion 5 burrito bowls", desc: "Rice + beans + chicken in each. Pack pico and avocado separately so they stay fresh. Roast a tray of peppers and zucchini if you want more veg." }
   ];
 
   /* ---- Grocery staples ----------------------------------------------- */
@@ -506,7 +671,14 @@ window.DATA = (function () {
       { name: "Olive oil", cat: "pantry" },
       { name: "Black beans (canned)", cat: "pantry" },
       { name: "Canned tomatoes", cat: "pantry" },
-      { name: "Sourdough or whole-grain bread", cat: "grain" }
+      { name: "Sourdough or whole-grain bread", cat: "grain" },
+      { name: "Corn tortillas", cat: "grain" },
+      { name: "Long-grain rice", cat: "grain" },
+      { name: "Dried pinto or black beans (1 lb bag)", cat: "pantry" },
+      { name: "White onions", cat: "produce" },
+      { name: "Limes", cat: "produce" },
+      { name: "Chipotles in adobo (small can)", cat: "pantry" },
+      { name: "Cumin + Mexican oregano", cat: "pantry" }
     ],
     publix: [
       { name: "Fresh asparagus", cat: "produce" },
@@ -515,6 +687,9 @@ window.DATA = (function () {
       { name: "Avocados", cat: "produce" },
       { name: "Fresh parsley", cat: "produce" },
       { name: "Fresh cilantro", cat: "produce" },
+      { name: "Tomatillos", cat: "produce" },
+      { name: "Jalapeños or serranos", cat: "produce" },
+      { name: "Queso fresco", cat: "dairy" },
       { name: "Fresh thyme", cat: "produce" },
       { name: "Salmon or shrimp (fresh, for one dinner)", cat: "seafood" },
       { name: "Date-night steak cut (if applicable)", cat: "protein" }
@@ -727,7 +902,7 @@ window.DATA = (function () {
 
   return {
     profile, phases, blockIcon, mealEmojiByTitle, days, workouts, meals, dinners,
-    mealPrepTasks, grocery, fintechModules, fintechMilestones, weddingTasks, monthLabels,
+    mealPrepTasks, mealPrepMex, grocery, fintechModules, fintechMilestones, weddingTasks, monthLabels,
     vendors, memoriam, foods, foodSeedVersion
   };
 })();
